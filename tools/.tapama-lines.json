@@ -190,8 +190,8 @@
   "mood": "souriante"
  },
  {
-  "key": "ec35e7ac",
-  "text": "Bien joué, {nom} ! Tu as déjà de quoi travailler. Rejoins-moi à mon laboratoire avec tes phrases : on va déverrouiller le dispositif 2.",
+  "key": "da0022c7",
+  "text": "Bien joué, {nom} ! Tu as déjà de quoi travailler. Rejoins-moi à mon laboratoire avec tes phrases : on va déverrouiller le dispositif 2. Si tu veux, tu peux encore lire les livres : prends ton temps.",
   "mood": "souriante"
  },
  {
@@ -205,8 +205,8 @@
   "mood": "attentive"
  },
  {
-  "key": "6361ee56",
-  "text": "Regarde comment le toron te permet de tenir, et comment toute la communauté sort pour travailler en équipe. Passe la main sur le mur : la terre doit le couvrir partout.",
+  "key": "4642628a",
+  "text": "Regarde comment le toron te permet de tenir. Passe la main sur le mur : la terre doit le couvrir partout.",
   "mood": "attentive"
  },
  {
@@ -222,11 +222,6 @@
  {
   "key": "57698852",
   "text": "Super, je vois que tu l’as récupéré ! Prends le pick-up garé devant la mosquée pour me rejoindre à ces coordonnées.",
-  "mood": "souriante"
- },
- {
-  "key": "6641b33e",
-  "text": "Avant ton départ, il te manque une dernière mission. Retourne à la Grande Mosquée : une partie de ses murs doit être recrépie, et tout le monde a besoin de toi.",
   "mood": "souriante"
  },
  {
@@ -260,8 +255,8 @@
   "mood": "attentive"
  },
  {
-  "key": "da855a99",
-  "text": "Tu l’as ! Tu es incroyable. Pose-le dans la machine, à côté du premier.",
+  "key": "22a34bb7",
+  "text": "Tu l’as ! Tu es incroyable.",
   "mood": "surprise"
  },
  {
@@ -525,8 +520,8 @@
   "mood": "curieuse"
  },
  {
-  "key": "788932b9",
-  "text": "Quand il pleut, on pose un canari sur chaque ouverture pour la boucher. Quand le soleil revient, on les retire pour aérer de nouveau.",
+  "key": "d04a93dd",
+  "text": "Quand il pleut, on couvre chaque canari avec une couverture pour le boucher. Quand le soleil revient, on les découvre pour aérer de nouveau.",
   "mood": "curieuse"
  },
  {
@@ -545,8 +540,8 @@
   "mood": "souriante"
  },
  {
-  "key": "2c38f410",
-  "text": "Le fleuve transportait les marchandises en pirogue. C’est grâce à ce commerce que Djenné est devenue riche et célèbre.",
+  "key": "76443731",
+  "text": "Le fleuve transportait les marchandises en pirogue. C’est aussi grâce à ce commerce que Djenné est devenue riche et célèbre.",
   "mood": "souriante"
  },
  {
@@ -765,8 +760,8 @@
   "mood": "souriante"
  },
  {
-  "key": "8e516919",
-  "text": "! Tu as déjà de quoi travailler. Rejoins-moi à mon laboratoire avec tes phrases : on va déverrouiller le dispositif 2.",
+  "key": "a4742fc0",
+  "text": "! Tu as déjà de quoi travailler. Rejoins-moi à mon laboratoire avec tes phrases : on va déverrouiller le dispositif 2. Si tu veux, tu peux encore lire les livres : prends ton temps.",
   "mood": "souriante"
  },
  {

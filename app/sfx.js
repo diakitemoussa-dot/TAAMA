@@ -28,8 +28,13 @@ function load(name) {
     .then((ab) => (ab && ctx ? ctx.decodeAudioData(ab) : null))
     .then((b) => { bufs[name] = b || null; })
     .catch(() => { bufs[name] = null; })
-    .finally(() => { loading[name] = false; });
+    .finally(() => {
+      loading[name] = false;
+      const q = pending[name]; delete pending[name];                // un son demandé pendant son chargement est joué dès qu'il est prêt
+      if (q && bufs[name] && performance.now() - q.t < 4000) play(name, q);
+    });
 }
+const pending = {};
 const PRELOAD = ['car-start', 'brake-skid', 'crash-light', 'crash-heavy', 'door-open', 'door-close', 'engine-loop', 'plaster-spread', 'plaster-done', 'grimpe', 'device-pickup', 'device-hum', 'device-place', 'device-unlock', 'menu-move', 'menu-enter', 'circle-enter', 'swim'];   // sons déjà fournis (les autres sont optionnels)
 let preloaded = false;
 function buffer(name) {
@@ -99,7 +104,9 @@ const synth = {
 export function play(name, { vol = 1, rate = 1 } = {}) {
   const b = buffer(name);
   if (!b) {
-    if (synth[name] && ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); synth[name]({ vol, rate }); }
+    if (!ctx) return;
+    if (!(name in bufs) || loading[name]) { pending[name] = { vol, rate, t: performance.now() }; return; }   // fichier en cours de chargement : on attend au lieu de jouer le son de secours
+    if (synth[name]) { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); synth[name]({ vol, rate }); }   // fichier absent : son de secours
     return;
   }
   const c = ctx;

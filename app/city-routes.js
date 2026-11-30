@@ -8,7 +8,7 @@
    ========================================================== */
 export const PLACES = [
   { id: 'mosquee', name: 'Grande Mosquée de Djenné', short: 'Grande Mosquée', e: 0, n: 0, kind: 'mosquee', info: 'Plus grand édifice en banco du monde (UNESCO).' },
-  { id: 'marche', name: 'Marché du lundi', short: 'Marché', e: 95, n: 5, kind: 'marche', approx: true, info: 'Face à la mosquée : chaque lundi, le plus grand marché de la région.' },
+  { id: 'marche', name: 'Place devant la mosquée', short: 'Marché', e: 54.8, n: 1.7, kind: 'marche', approx: true, info: 'Face à la mosquée : là où le joueur apparaît pour la première fois dans le jeu (PLAYER_SPAWN de sanctuary-mode.js).' },
   { id: 'ecole', name: 'École FA AID', short: 'École FA AID', e: 715, n: -82, kind: 'ecole', info: 'École du quartier nord-est.' },
   { id: 'barrage', name: 'Barrage du Seuil de Djenné', short: 'Barrage', e: 595, n: 114, kind: 'barrage', info: 'Ouvrage sur le Bani, au nord-est de la ville.' },
   { id: 'tonombo', name: 'Tonombo', short: 'Tonombo', e: 832, n: 172, kind: 'site', info: 'Site archéologique voisin de Djenné.' },
@@ -23,10 +23,27 @@ export const PLACES = [
  *  sinon le routeur fait de grands détours pour l'éviter et l'itinéraire s'allonge inutilement. */
 export const WET_COST = [0, 0.25, 2.0];
 
-export function createRouter(data) {
+/* Bâtiments : grille (cellules de `cell` m, repère réel) des murs de la ville, fournie par assets/data/bati-djenne.json.
+   Un tronçon qui traverse une cellule de mur n'est pas praticable : l'itinéraire contourne les bâtiments. */
+export function createRouter(data, blocked = null) {
   const N = data.n, adj = Array.from({ length: N.length }, () => []);
+  const WCELL = blocked ? blocked.cell : 4, WALLS = blocked ? blocked.set : null;
+  const wallAt = (e, n) => WALLS !== null && WALLS.has(Math.floor(e / WCELL) + "," + Math.floor(n / WCELL));
+  /** Ligne droite entre deux points sans mur (les 2 premiers et 2 derniers mètres sont ignorés : on part du bord de la rue). */
+  const clearLine = (x0, y0, x1, y1) => {
+    if (WALLS === null) return true;
+    const L = Math.hypot(x1 - x0, y1 - y0), steps = Math.max(1, Math.ceil(L));
+    for (let i = 0; i <= steps; i++) {
+      const s = i / steps * L; if (s < 2 || L - s < 2) continue;
+      const f = i / steps; if (wallAt(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f)) return false;
+    }
+    return true;
+  };
+  const adjFull = Array.from({ length: N.length }, () => []);                 // graphe complet : repli si le graphe sans murs n'atteint pas la destination
   for (const [a, b, cls = 0] of data.e) {
     const d = Math.hypot(N[a][0] - N[b][0], N[a][1] - N[b][1]);
+    adjFull[a].push([b, d, cls]); adjFull[b].push([a, d, cls]);
+    if (WALLS !== null && !clearLine(N[a][0], N[a][1], N[b][0], N[b][1])) continue;     // tronçon traversant un bâtiment : absent du graphe principal
     adj[a].push([b, d, cls]); adj[b].push([a, d, cls]);
   }
   // grille pour trouver le nœud le plus proche
@@ -52,14 +69,17 @@ export function createRouter(data) {
   }
   /** itinéraire { pts: [[e, n], …], length, roads, wet, deep } ; wet = mètres dans l'eau (gués), deep = dont gué profond ; ligne droite si le réseau n'est pas joignable. */
   function route(fe, fn, te, tn) {
-    const B = nearest(te, tn);
-    let C = near(fe, fn, 60);                                   // départ : tous les accès routiers proches (ex. sortie de la mosquée), pas seulement le plus proche
+    let C = near(fe, fn, 60).filter((c) => clearLine(fe, fn, N[c.i][0], N[c.i][1]));   // départ : accès routiers proches SANS mur entre la voiture et l'accès
     if (!C.length) { const A0 = nearest(fe, fn); C = A0 ? [A0] : []; }
+    let B = nearest(te, tn);
+    const endOk = near(te, tn, 60).filter((c) => clearLine(N[c.i][0], N[c.i][1], te, tn)).sort((x, y) => x.d - y.d)[0];
+    if (endOk) B = endOk;
     const straight = () => ({ pts: [[fe, fn], [te, tn]], length: Math.hypot(te - fe, tn - fn), roads: false, wet: 0, deep: 0 });
     if (!C.length || !B) return straight();
+    const h = (i) => Math.hypot(N[i][0] - N[B.i][0], N[i][1] - N[B.i][1]);
+    const search = (G) => {
     const g = new Float64Array(N.length).fill(Infinity), prev = new Int32Array(N.length).fill(-1), done = new Uint8Array(N.length);
     const prevCls = new Uint8Array(N.length), prevLen = new Float64Array(N.length);
-    const h = (i) => Math.hypot(N[i][0] - N[B.i][0], N[i][1] - N[B.i][1]);
     const heap = [];
     const push = (x) => { heap.push(x); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
     const pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let m = i; const a = 2 * i + 1, b = a + 1; if (a < heap.length && heap[a][0] < heap[m][0]) m = a; if (b < heap.length && heap[b][0] < heap[m][0]) m = b; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return t; };
@@ -67,15 +87,17 @@ export function createRouter(data) {
     while (heap.length) {
       const [, u] = pop(); if (done[u]) continue; done[u] = 1;
       if (u === B.i) break;
-      for (const [v, d, c] of adj[u]) { const ng = g[u] + d * (1 + WET_COST[c]); if (ng < g[v]) { g[v] = ng; prev[v] = u; prevCls[v] = c; prevLen[v] = d; push([ng + h(v), v]); } }
+      for (const [v, d, c] of G[u]) { const ng = g[u] + d * (1 + WET_COST[c]); if (ng < g[v]) { g[v] = ng; prev[v] = u; prevCls[v] = c; prevLen[v] = d; push([ng + h(v), v]); } }
     }
-    if (!isFinite(g[B.i])) return straight();
+    if (!isFinite(g[B.i])) return null;
     const ids = []; let wet = 0, deep = 0;
     for (let i = B.i; i !== -1; i = prev[i]) { ids.push(i); if (prev[i] !== -1 && prevCls[i] > 0) { wet += prevLen[i]; if (prevCls[i] === 2) deep += prevLen[i]; } }
     ids.reverse();
     const pts = [[fe, fn], ...ids.map((i) => N[i]), [te, tn]];
     let length = 0; for (let i = 1; i < pts.length; i++) length += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
     return { pts, length, roads: true, wet, deep };
+    };
+    return search(adj) || search(adjFull) || straight();
   }
   return { route, nearest, nodes: N.length };
 }

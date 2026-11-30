@@ -145,8 +145,8 @@
   "mood": "curieuse"
  },
  {
-  "key": "ec35e7ac",
-  "text": "Well done, {nom}! You already have enough to work with. Join me at my laboratory with your sentences: we will unlock device 2.",
+  "key": "da0022c7",
+  "text": "Well done, {nom}! You already have enough to work with. Join me at my laboratory with your sentences: we will unlock device 2. If you like, you can keep reading the books: take your time.",
   "mood": "souriante"
  },
  {
@@ -160,8 +160,8 @@
   "mood": "attentive"
  },
  {
-  "key": "6361ee56",
-  "text": "Look at how the toron lets you hold on, and how the whole community comes out to work as a team. Run your hand over the wall: the earth must cover it everywhere.",
+  "key": "4642628a",
+  "text": "Look at how the toron lets you hold on. Run your hand over the wall: the earth must cover it everywhere.",
   "mood": "attentive"
  },
  {
@@ -177,11 +177,6 @@
  {
   "key": "57698852",
   "text": "Great, I see you got it! Take the pickup parked in front of the mosque and join me at these coordinates.",
-  "mood": "souriante"
- },
- {
-  "key": "6641b33e",
-  "text": "Before you leave, you have one last mission. Go back to the Great Mosque: part of its walls must be replastered, and everyone needs you.",
   "mood": "souriante"
  },
  {
@@ -215,8 +210,8 @@
   "mood": "attentive"
  },
  {
-  "key": "da855a99",
-  "text": "You got it! You are amazing. Put it in the machine, next to the first one.",
+  "key": "22a34bb7",
+  "text": "You got it! You are amazing.",
   "mood": "surprise"
  },
  {
@@ -480,8 +475,8 @@
   "mood": "curieuse"
  },
  {
-  "key": "788932b9",
-  "text": "When it rains, a canari is placed over each opening to close it. When the sun returns, they are removed to ventilate again.",
+  "key": "d04a93dd",
+  "text": "When it rains, each canari is covered with a blanket to seal it. When the sun returns, they are uncovered to air the building again.",
   "mood": "curieuse"
  },
  {
@@ -500,8 +495,8 @@
   "mood": "souriante"
  },
  {
-  "key": "2c38f410",
-  "text": "The river carried goods by pirogue. It is thanks to this trade that Djenné became rich and famous.",
+  "key": "76443731",
+  "text": "The river carried goods by pirogue. It is also thanks to this trade that Djenné became rich and famous.",
   "mood": "souriante"
  },
  {

@@ -140,6 +140,26 @@ function startHush() {
   hushUntil = performance.now() + 35000;                                            // parole (≈ 26 s) + silence (≈ 9 s)
   if (promptEl) promptEl.style.display = 'none';
   window.Tapama?.radio?.(call);
+  showHushBar(35000);
+}
+/* Barre de progression pendant le recueillement (parole de Tapama puis silence) : elle se remplit jusqu'à la fin du silence. */
+let hushBar = null, hushStart = 0, hushLen = 0, hushTimer = 0;
+function showHushBar(ms) {
+  if (!hushBar) {
+    hushBar = document.createElement('div');
+    hushBar.id = 'hushBar';
+    hushBar.style.cssText = 'position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:58;pointer-events:none;display:none;text-align:center;font:700 13px system-ui,"Segoe UI",sans-serif;letter-spacing:.04em;color:#f9d58b;text-shadow:0 1px 3px rgba(0,0,0,.8)';
+    hushBar.innerHTML = '<div style="margin-bottom:6px">Recueillement</div><div style="width:260px;height:8px;border-radius:6px;background:rgba(20,14,24,.6);border:1px solid rgba(249,213,139,.6);overflow:hidden"><div class="fill" style="height:100%;width:0%;background:#f9d58b"></div></div>';
+    document.body.appendChild(hushBar);
+  }
+  hushStart = performance.now(); hushLen = ms;
+  hushBar.style.display = '';
+  clearInterval(hushTimer);
+  hushTimer = setInterval(() => {
+    const k = Math.min(1, (performance.now() - hushStart) / hushLen);
+    hushBar.querySelector('.fill').style.width = (k * 100).toFixed(1) + '%';
+    if (k >= 1) { clearInterval(hushTimer); hushBar.style.display = 'none'; }
+  }, 100);
 }
 let tickT = 0, nearNow = false;
 M?.addFrameHook((dt) => {

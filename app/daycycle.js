@@ -18,7 +18,7 @@
    AUBE (plus rose, brume matinale) et COUCHANT (plus embrasé) —
    identiques à partir de +12° pour un passage de midi invisible.
 
-   DURÉE PRÉCISE : un jour complet (24 h in-game) = 480 s réelles
+   DURÉE PRÉCISE : un jour complet (24 h in-game) = 720 s réelles (12 min)
    par défaut (8 min). Réglable :
      DayCycle.setDuration(secondes) / setDurationMinutes(minutes)
      DayCycle.setSpeed(4)           → temps ×4 (ou CLIC sur l'horloge :
@@ -39,7 +39,7 @@ const M  = window.MosqueScene;
 const GS = window.GameSky;
 
 /* ---------- Réglages du cycle ---------- */
-const DAY_SECONDS = 480;    // durée réelle d'un jour complet (secondes)
+const DAY_SECONDS = 720;    // durée réelle d'un jour complet (secondes) : 12 min (ralenti depuis 8 min)
 const START_HOUR  = 6.05;   // départ à l'aube : lever → jour → coucher → nuit, en boucle
 const SPEEDS      = [1, 2, 4, 8];   // vitesses du temps (clic sur l'horloge)
 const MAX_ELEV    = 60;     // hauteur maximale du soleil (midi), en degrés
