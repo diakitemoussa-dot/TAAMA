@@ -31,7 +31,7 @@ const WALL_GAP = 0.9;                        // distance du personnage au mur (m
 const GAP_OFF = 0.015;                       // le panneau flotte à 1,5 cm du mur (pas de scintillement)
 
 const LINES = {
-  intro: { text: 'Regarde comment le toron te permet de tenir, et comment toute la communauté sort pour travailler en équipe. Passe la main sur le mur : la terre doit le couvrir partout.', mood: 'attentive', duration: 11 },
+  intro: { text: 'Regarde comment le toron te permet de tenir. Passe la main sur le mur : la terre doit le couvrir partout.', mood: 'attentive', duration: 11 },
   mi: { text: 'C’est ça, doucement, avec toute la paume. Un mur bien crépi protège la mosquée toute l’année.', mood: 'souriante', duration: 7 },
   fin: { text: 'Voilà : la mosquée est prête pour la saison des pluies. Merci d’avoir pris soin de ce mur. Notre route continue vers Bandiagara.', mood: 'souriante', duration: 9 },
 };

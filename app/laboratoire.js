@@ -29,7 +29,7 @@ import { fillName } from './player-profile.js?v=2';
 import { mediaUrl } from './device-quality.js?v=6';
 import { t, translateTree } from './i18n.js?v=3';
 import { BOOKS } from './bibliotheque-textes.js?v=2';
-import { EXPLICATIONS } from './phrases-tapama.js?v=1';
+import { EXPLICATIONS } from './phrases-tapama.js?v=3';
 
 /* ==========================================================
    1. LOGIQUE PURE DES ÉNIGMES (aucun DOM)
@@ -211,7 +211,7 @@ const LIGNES = {
     { who: 'tapama', mood: 'attentive', text: 'Il est verrouillé. Trois mots de passe, et ils parlent tous de la mosquée. On les trouve ensemble : tu observes, je cherche dans mes notes.' },
   ],
   intro2: [
-    { who: 'tapama', mood: 'surprise', text: 'Tu l’as ! Tu es incroyable. Pose-le dans la machine, à côté du premier.' },
+    { who: 'tapama', mood: 'surprise', text: 'Tu l’as ! Tu es incroyable.' },
     { who: 'tapama', mood: 'attentive', text: 'Il est verrouillé, et je n’ai aucun mot de passe cette fois. Mais tu as lu les livres de Barey So : les phrases que tu as retenues sont nos clés.' },
   ],
   proj1: { who: 'tapama', mood: 'surprise', text: 'Regarde ! Ce n’est pas un écran, ça sort de l’objet lui-même… {nom}, tu vois cette scène ?' },
@@ -1321,12 +1321,18 @@ const CREPISSAGE_REEL = 'assets/videos/crepissage-reel.mp4?v=1';
 function playCrepissageReel() {
   return dialogue('reel1', LIGNES.reel1).then(() => playReelVideo()).then(() => dialogue('reel2', LIGNES.reel2));
 }
+/* La vidéo est téléchargée dès que le labo 2 s'ouvre (entrée dans le cercle) : elle est prête quand la scène arrive. */
+let reelBlob = null, reelBlobP = null;
+function preloadReel() {
+  if (reelBlobP) return;
+  reelBlobP = fetch(CREPISSAGE_REEL).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (b) reelBlob = URL.createObjectURL(b); }).catch(() => {});
+}
 function playReelVideo() {
   return new Promise((resolve) => {
     const ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;z-index:99994;background:#000;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 0.8s ease';
     const v = document.createElement('video');
-    v.src = CREPISSAGE_REEL; v.playsInline = true; v.preload = 'auto'; v.controls = false;
+    v.src = reelBlob || CREPISSAGE_REEL; v.playsInline = true; v.preload = 'auto'; v.controls = false;
     v.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000';
     ov.appendChild(v); document.body.appendChild(ov);
     let finished = false;
@@ -1413,8 +1419,12 @@ async function scene(stage, onDone) {
     await pause(500);
     if (resume === 0) {
       await dialogue(`intro${stage}`, stage === 1 ? LIGNES.intro1 : LIGNES.intro2);
-      say(MSG.placer.mood, MSG.placer.text);
-      await phasePlacement();
+      if (stage === 1) { say(MSG.placer.mood, MSG.placer.text); await phasePlacement(); }
+      else {                                                       // stade 2 : le dispositif se pose tout seul (plus de glisser / bouton « Placer »)
+        ui.device.classList.add('is-seated'); ui.device.style.left = ui.slot.style.left; ui.device.style.top = ui.slot.style.top;
+        root.classList.add('is-armed');
+        S.placed = true;
+      }
     } else {
       ui.device.classList.add('is-seated'); ui.device.style.left = ui.slot.style.left; ui.device.style.top = ui.slot.style.top;
       root.classList.add('is-armed');
@@ -1458,6 +1468,7 @@ function cleanup(myRun) {
 function open(opts = {}) {
   if (!browser) return false;
   const stage = opts.stage === 2 ? 2 : 1;
+  if (stage === 2) preloadReel();                                              // la vidéo du crépissage se charge dès l'entrée dans le labo 2
   if (S && S.open) close();
   runId++;
   const saved = load(`taama.lab${stage}`) === 'done' ? 0 : Math.min(3, Math.max(0, parseInt(load(`taama.lab${stage}.q`), 10) || 0));

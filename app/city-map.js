@@ -15,7 +15,7 @@
    Repère du jeu : le nord réel est +x, l'est réel est +z (la ville est recalée sur la mosquée du jeu).
    ========================================================== */
 import * as THREE from 'three';
-import { PLACES, createRouter, formatDistance, etaMinutes } from './city-routes.js?v=3';
+import { PLACES, createRouter, formatDistance, etaMinutes } from './city-routes.js?v=5';
 import { createRouteArrow, projectOnRoute } from './route-arrow.js?v=10';
 import { LABO } from './labo-position.js?v=2';
 
@@ -42,6 +42,7 @@ function styleNightMap(src) {
   return c;
 }
 const ROUTES_URL = 'assets/data/routes-djenne-voiture.json?v=2';   // routes que la voiture du jeu peut vraiment prendre (tools/analyze-roads.mjs)
+const BATI_URL = 'assets/data/bati-djenne.json?v=1';   // murs des bâtiments (grille de 2 m) : l'itinéraire les évite
 
 /* Géoréférence de l'image (repère « nouveau » de Blender/Blosm, mètres réels) */
 const HALF = 1470;                      // demi-côté de l'image (m)
@@ -155,7 +156,7 @@ function init() {
   const routeArrow = createRouteArrow();           // boussole-guide fixe en haut de l'écran (app/route-arrow.js)
   function loadRouter() {
     if (router || routeReq) return; routeReq = true;
-    fetch(ROUTES_URL).then((r) => r.json()).then((d) => { router = createRouter(d); recomputeRoute(true); if (fitPending && fitRoute()) fitPending = false; draw(true); }).catch((e) => console.warn('[carte] routes indisponibles :', e));
+    Promise.all([fetch(ROUTES_URL).then((r) => r.json()), fetch(BATI_URL).then((r) => (r.ok ? r.json() : null)).catch(() => null)]).then(([d, bati]) => { const blocked = bati ? { cell: bati.cell, set: new Set(bati.cells.map(([i, j]) => i + ',' + j)) } : null; router = createRouter(d, blocked); recomputeRoute(true); if (fitPending && fitRoute()) fitPending = false; draw(true); }).catch((e) => console.warn('[carte] routes indisponibles :', e));
   }
   function recomputeRoute(force) {
     const pl = sel.id && placeOf(sel.id); if (!pl) { sel.route = null; updateRouteBar(); return; }

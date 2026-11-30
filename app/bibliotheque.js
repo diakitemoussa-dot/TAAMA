@@ -238,7 +238,7 @@ function unlockLab() {
   try { localStorage.setItem('taama.dispositif2', '1'); localStorage.setItem('taama.acte', '3:retour'); } catch (_) {}
   try { window.GameUI?.completeSequence?.(9); window.GameUI?.completeSequence?.(10); } catch (_) {}
   window.GamepadKit?.toast?.(t('Le laboratoire de Tapama est ouvert : rejoins le cercle jaune.'));
-  const call = { text: 'Bien joué, {nom} ! Tu as déjà de quoi travailler. Rejoins-moi à mon laboratoire avec tes phrases : on va déverrouiller le dispositif 2.', mood: 'souriante', duration: 8 };
+  const call = { text: 'Bien joué, {nom} ! Tu as déjà de quoi travailler. Rejoins-moi à mon laboratoire avec tes phrases : on va déverrouiller le dispositif 2. Si tu veux, tu peux encore lire les livres : prends ton temps.', mood: 'souriante', duration: 8 };
   const go = () => { try { window.CityMap?.selectPlace?.('deuxieme'); } catch (_) {} };
   if (window.Dispositif1?.radioThen) window.Dispositif1.radioThen(call, go); else { window.Tapama?.radio?.(call); setTimeout(go, 9000); }
   window.dispatchEvent(new CustomEvent('bibliotheque:fini', { detail: { phrases: DroneBase.phrases().length, anticipe: true } }));

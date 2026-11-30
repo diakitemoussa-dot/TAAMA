@@ -211,21 +211,23 @@ function show(id, opts = {}) {
   if (!NEW_UI) return;
   if (transitioning) return;                                   // un changement d'écran est déjà en cours : les entrées sont bloquées
   if (current && isMenuScreen(id)) {
-    window.Sfx?.play('menu-enter');                              // son d'entrée dans un menu
+    window.Sfx?.play('menu-enter');                              // son d'entrée dans un menu (écran noir)
     transitioning = true;
     lockUntil = performance.now() + BLACK_MS;
     const push = !!opts.push;
     blackTransition(() => {
       if (push && current) stack.push(current.id);
-      showNow(id, { push: false });
+      showNow(id, { push: false, silent: true });
     }).then(() => { transitioning = false; });
     return;
   }
   showNow(id, opts);
 }
 
-function showNow(id, { push = false } = {}) {
+function showNow(id, { push = false, silent = false } = {}) {
   if (!NEW_UI) return;
+  // son d'entrée dans tout menu (y compris la pause en jeu), sauf les écrans d'attente et la cinématique ; show() le joue déjà pour les transitions
+  if (!silent && !['lancement', 'cinematique', 'chargement'].includes(id)) window.Sfx?.play('menu-enter');
   if (current && push) stack.push(current.id);
   const prev = current;
   if (prev && prev.cleanup) { try { prev.cleanup(); } catch (_) {} }
@@ -820,6 +822,7 @@ const FACTS = [
 ];
 
 function startLoading() {
+  window.Sfx?.play('menu-enter');                                 // « Commencer l’aventure » / « Appuie pour commencer » : son d'entrée
   show('chargement');
   const scr = current;
   const r = scr.root;
@@ -1059,6 +1062,7 @@ function startPlayClock() {
 
 function enterGame(opts = {}) {
   inGame = true;
+  window.Sfx?.play('menu-enter');                                // son d'entrée dans la partie (Nouvelle partie / Continuer)
   track('jeu', { reprise: !opts.takeoff });
   hideUI();
   // Partie (Nouvelle partie / Continuer) : on entre directement dans le sanctuaire ; la vue d'ensemble (boutons GAME / SANCTUAIRE / MENU)
