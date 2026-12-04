@@ -14,8 +14,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { TileStreamer } from './spatial-streaming.js?v=3';
-import { detectQuality, QUALITY_PRESETS, createDynamicRes, currentBytesPlan } from './device-quality.js?v=6';
-import { loadCity } from './gltf-extras.js?v=1';
+import { detectQuality, QUALITY_PRESETS, createDynamicRes, currentBytesPlan } from './device-quality.js?v=8';
+import { loadCity } from './gltf-extras.js?v=2';
 
 const canvas    = document.getElementById('mosqueCanvas');
 const stage     = document.getElementById('mosqueStage');
@@ -31,7 +31,8 @@ const VIDEO_CREPISSAGE = '';
 /* ---------- Renderer ---------- */
 const QUALITY = detectQuality();
 const QUALITY_PRESET = QUALITY_PRESETS[QUALITY];
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUALITY !== 'low' });
+// antialias matériel (MSAA) seulement sur PC : coûteux sur les GPU mobiles ; sur mobile la résolution ×2 lisse déjà l'image
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUALITY === 'high' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, QUALITY_PRESET.maxPixelRatio));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 // Rendu fidèle aux couleurs (comme l'aperçu Blender) — ACES assombrissait trop l'argile

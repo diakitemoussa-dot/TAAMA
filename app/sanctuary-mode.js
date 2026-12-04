@@ -13,7 +13,7 @@ import * as Aim from './aim-system.js?v=8';
 import * as WL from './water-logic.js?v=8';
 import * as DroneAI from './drone-n-ai.js?v=3';
 import { installHeadFade } from './head-fade.js?v=1';
-import { useMeshopt, loadModel } from './gltf-extras.js?v=1';
+import { useMeshopt, loadModel } from './gltf-extras.js?v=2';
 
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;

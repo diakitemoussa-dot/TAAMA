@@ -11,7 +11,7 @@
    ========================================================== */
 import * as THREE from 'three';
 import * as L from './water-logic.js?v=8';
-import { detectQuality } from './device-quality.js?v=6';
+import { detectQuality } from './device-quality.js?v=8';
 
 const M = window.MosqueScene;
 const LEVEL = (() => { try { return window.Quality?.level || detectQuality(); } catch (_) { return 'mid'; } })();

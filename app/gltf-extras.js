@@ -10,7 +10,7 @@
    Les tests de la logique pure (choix des candidats) sont dans device-quality.js.
    ========================================================== */
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { currentBytesPlan, modelVariantUrls, cityCandidates } from './device-quality.js?v=6';
+import { currentBytesPlan, modelVariantUrls, cityCandidates } from './device-quality.js?v=8';
 
 const BASIS_PATH = new URL('../assets/vendor/basis/', import.meta.url).href;
 
@@ -78,7 +78,7 @@ export function loadCity(makeLoader, renderer, onLoad, onProgress, onError) {
         loader.setKTX2Loader(ktx2);
       }
     } catch (e) { console.warn('[Variantes] KTX2 indisponible :', e); return attempt(idx + 1, e); }
-    loader.load(`assets/models/${file}?v=4`, (g) => { loaded.city = file; finish(); onLoad(g); }, onProgress, (err) => {
+    loader.load(`assets/models/${file}?v=5`, (g) => { loaded.city = file; finish(); onLoad(g); }, onProgress, (err) => {
       if (idx + 1 < files.length) console.warn('[Variantes] ville : échec de', file, '-> repli sur', files[idx + 1], err && err.message ? '(' + err.message + ')' : '');
       attempt(idx + 1, err);
     });

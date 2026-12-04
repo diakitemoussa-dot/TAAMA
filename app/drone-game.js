@@ -4,7 +4,7 @@
    ========================================================== */
 import * as THREE from 'three';
 import { toggleHologram, setHologram } from './hologram.js?v=4';
-import { mediaUrl, currentBytesPlan } from './device-quality.js?v=6';
+import { mediaUrl, currentBytesPlan } from './device-quality.js?v=8';
 import { t as _t } from './i18n.js?v=3';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';

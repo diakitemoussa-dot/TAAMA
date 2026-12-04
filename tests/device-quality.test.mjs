@@ -26,6 +26,16 @@ test('iPhone (pas de deviceMemory, 6 cœurs, grand écran) : mid', () => {
 test('mémoire inconnue et 6+ cœurs (iPhone) : mid, jamais low', () => {
   assert.equal(pickQuality({ coarsePointer: true, cores: 6 }), 'mid');
 });
+test('iPhone annonçant 2 cœurs (Safari) : mid, pas low', () => {
+  assert.equal(pickQuality({ coarsePointer: true, cores: 2, apple: true }), 'mid');
+  assert.equal(pickQuality({ coarsePointer: true, cores: 4, apple: true }), 'mid');
+});
+test('Android 4 cœurs : toujours low', () => {
+  assert.equal(pickQuality({ coarsePointer: true, cores: 4, apple: false }), 'low');
+});
+test('iPhone avec GPU modeste identifié : low (le critère GPU prime)', () => {
+  assert.equal(pickQuality({ coarsePointer: true, apple: true, gpu: 'Apple A9 GPU' }), 'low');
+});
 test('forcé dans l\'URL : prioritaire', () => {
   assert.equal(pickQuality({ forced: 'low', coarsePointer: false }), 'low');
   assert.equal(pickQuality({ forced: 'high', coarsePointer: true, memoryGB: 1 }), 'high');

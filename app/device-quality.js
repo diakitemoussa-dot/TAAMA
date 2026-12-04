@@ -27,7 +27,7 @@ export const QUALITY_LEVELS = ['low', 'mid', 'high'];
 export const QUALITY_PRESETS = {
   low:  { tilesDir: 'tiles-mobile', maxPixelRatio: 1,   minPixelRatio: 0.6,  shadows: false, shadowSize: 1024, shadowType: 'basic',
           headlights: false, baseLights: 1, tileLoad: 180, tileUnload: 230, tileConcurrent: 3, mobileMedia: true },
-  mid:  { tilesDir: 'tiles-mobile', maxPixelRatio: 1.5, minPixelRatio: 0.75, shadows: true,  shadowSize: 2048, shadowType: 'pcf',
+  mid:  { tilesDir: 'tiles-mobile', maxPixelRatio: 2,   minPixelRatio: 1,    shadows: true,  shadowSize: 2048, shadowType: 'pcf',
           headlights: true,  baseLights: 3, tileLoad: 220, tileUnload: 280, tileConcurrent: 4, mobileMedia: true },
   // high : résolution dynamique activée aussi (plancher 1) — séance de test : sur un PC à écran zoomé ×3, le jeu rendait en ×2
   // en permanence et tombait à 17–29 images/s ; il redescend maintenant vers ×1 quand les images/s passent sous 40.
@@ -53,14 +53,16 @@ export function isWeakGpu(gpu) {
  * @returns {{ level: string, reason: string }}
  */
 export function pickQualityDetail(env = {}) {
-  const { forced = null, coarsePointer = false, memoryGB, cores, gpu } = env;
+  const { forced = null, coarsePointer = false, memoryGB, cores, gpu, apple = false } = env;
   if (forced && QUALITY_LEVELS.includes(forced)) return { level: forced, reason: 'forcé (URL ou Options)' };
   if (!coarsePointer) return { level: 'high', reason: 'ordinateur (pointeur précis)' };
   // iOS / Safari ne donnent pas deviceMemory (tous les iPhone récents sont puissants) :
   // on s'appuie alors sur les cœurs ; la baisse auto selon les FPS couvre le reste.
   if (typeof memoryGB === 'number' && memoryGB <= 4) return { level: 'low', reason: `mémoire ${memoryGB} Go` };
-  if (typeof cores === 'number' && cores <= 4) return { level: 'low', reason: `${cores} cœurs` };
+  // Safari annonce souvent 2 à 4 « cœurs » même sur les iPhone récents : sur iPhone/iPad, ce critère ne dit rien.
+  if (!apple && typeof cores === 'number' && cores <= 4) return { level: 'low', reason: `${cores} cœurs` };
   if (isWeakGpu(gpu)) return { level: 'low', reason: `GPU modeste (${gpu})` };
+  if (apple) return { level: 'mid', reason: 'iPhone / iPad (iOS 16.4 ou plus)' };
   return { level: 'mid', reason: 'mobile standard' };
 }
 
@@ -93,7 +95,9 @@ export function detectQualityDetail(win = window) {
   const stored = storedQuality(win);
   const forced = params.get('quality') || params.get('q') || (stored !== 'auto' ? stored : null);
   const coarsePointer = !!(win.matchMedia && win.matchMedia('(pointer: coarse)').matches);
-  const env = { forced, coarsePointer, memoryGB: nav.deviceMemory, cores: nav.hardwareConcurrency };
+  const ua = nav.userAgent || '';
+  const apple = /iP(hone|ad|od)/.test(ua) || (nav.platform === 'MacIntel' && (nav.maxTouchPoints || 0) > 1);   // iPadOS se dit Mac
+  const env = { forced, coarsePointer, memoryGB: nav.deviceMemory, cores: nav.hardwareConcurrency, apple };
   let d = pickQualityDetail(env);
   if (d.level === 'mid' && win.document) d = pickQualityDetail({ ...env, gpu: readGpu(win) });  // sonde GPU : seulement en cas de doute
   return d;

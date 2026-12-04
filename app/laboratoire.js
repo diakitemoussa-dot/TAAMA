@@ -26,7 +26,7 @@
    ========================================================== */
 
 import { fillName } from './player-profile.js?v=2';
-import { mediaUrl } from './device-quality.js?v=6';
+import { mediaUrl } from './device-quality.js?v=8';
 import { t, translateTree } from './i18n.js?v=3';
 import { BOOKS } from './bibliotheque-textes.js?v=2';
 import { EXPLICATIONS } from './phrases-tapama.js?v=3';
