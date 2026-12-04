@@ -24,8 +24,8 @@ const M = window.MosqueScene;
 const URL_GLB = 'assets/models/voiture-djenne.glb?v=4';
 const DRACO = 'assets/vendor/three/examples/jsm/libs/draco/';
 
-// stationnement : devant la façade de la mosquée (point d'apparition extérieur du personnage, sanctuary-mode.js PLAYER_EXTERIOR), parallèle à la façade
-const FRONT = { x: -27.602, z: 36.228, y: 6.7586 };
+// stationnement : sur la place du marché, hors de l'enceinte, face à la mosquée (point d'apparition d'une partie, sanctuary-mode.js PLAYER_SPAWN), parallèle à la façade
+const FRONT = { x: -10.0, z: 60.0, y: 4.09 };
 const PARK = { x: FRONT.x + 6, z: FRONT.z, yaw: Math.PI * 0.5 };   // emplacement de secours (avant que le sol et les murs soient prêts)
 const WHEEL_R = 0.50, WHEEL_BASE = 3.0, TRACK = 1.6, AX_F = 1.55, AX_R = 1.45;   // mètres (= unités du jeu)
 // Voiture plus lente et moins puissante : vitesse de pointe 34 -> 20 m/s (122 -> 72 km/h), accélération 23 -> 13, marche arrière 9 -> 6, freinage 28 -> 22.
