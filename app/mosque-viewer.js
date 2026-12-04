@@ -31,7 +31,8 @@ const VIDEO_CREPISSAGE = '';
 /* ---------- Renderer ---------- */
 const QUALITY = detectQuality();
 const QUALITY_PRESET = QUALITY_PRESETS[QUALITY];
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUALITY !== 'low' });
+// antialias matériel (MSAA) seulement sur PC : coûteux sur les GPU mobiles ; sur mobile la résolution ×2 lisse déjà l'image
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUALITY === 'high' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, QUALITY_PRESET.maxPixelRatio));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 // Rendu fidèle aux couleurs (comme l'aperçu Blender) — ACES assombrissait trop l'argile
