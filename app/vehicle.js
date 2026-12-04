@@ -24,8 +24,9 @@ const M = window.MosqueScene;
 const URL_GLB = 'assets/models/voiture-djenne.glb?v=4';
 const DRACO = 'assets/vendor/three/examples/jsm/libs/draco/';
 
-// stationnement : à l'extérieur de la mosquée (point d'apparition extérieur du sanctuaire + décalage), orientée vers l'est/le large
-const PARK = { x: -21.5, z: 47.0, yaw: Math.PI * 0.5 };
+// stationnement : devant la façade de la mosquée (point d'apparition extérieur du personnage, sanctuary-mode.js PLAYER_EXTERIOR), parallèle à la façade
+const FRONT = { x: -27.602, z: 36.228, y: 6.7586 };
+const PARK = { x: FRONT.x + 6, z: FRONT.z, yaw: Math.PI * 0.5 };   // emplacement de secours (avant que le sol et les murs soient prêts)
 const WHEEL_R = 0.50, WHEEL_BASE = 3.0, TRACK = 1.6, AX_F = 1.55, AX_R = 1.45;   // mètres (= unités du jeu)
 // Voiture plus lente et moins puissante : vitesse de pointe 34 -> 20 m/s (122 -> 72 km/h), accélération 23 -> 13, marche arrière 9 -> 6, freinage 28 -> 22.
 const MAX_FWD = 20, MAX_REV = 6, ACCEL = 13, BRAKE = 22, DRAG = 0.30, ROLL_DRAG = 1.1;
@@ -257,7 +258,7 @@ function load() {
     const mat = new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), size: 2.2, transparent: true, depthWrite: false, opacity: 0.8, sizeAttenuation: true });
     const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.raycast = () => {}; M.scene.add(pts);
     car.dust = { pts, N, life: new Float32Array(N).fill(0), vel: Array.from({ length: N }, () => new THREE.Vector3()), i: 0, acc: 0 };
-    place(PARK.x, PARK.z, PARK.yaw, true); loadClips();
+    S.frontTries = 40; placeInFront(); loadClips();
     console.log('[Voiture] pick-up chargé');
   }, undefined, (e) => console.warn('[Voiture] indisponible :', e));
 }
@@ -277,27 +278,46 @@ function findGround(x, z, hint) {
 function freeSpotNear(cx, cz, yRef) {
   const cols = envColliders(); if (!cols || !cols.length) return null;
   const solid = cols.filter((o) => !/^Sol_/.test(o.name));
-  const wall = (ax, az, bx, bz, h) => {                       // un obstacle (hors terrain) sur le segment A→B à hauteur h ?
-    const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz); if (L < 0.01) return false;
-    rc.set(_v.set(ax, yRef + h, az), _w.set(dx / L, 0, dz / L)); rc.near = 0; rc.far = L;
-    return rc.intersectObjects(solid, false).length > 0;
-  };
   const g0 = findGroundNear(cx, cz, yRef); if (g0 === null) return null;
   for (const r of [5.5, 7, 4.5, 8.5]) {
     for (let k = 0; k < 12; k++) {
       const a = Math.PI + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 6);     // d'abord à l'ouest, puis de part et d'autre
       const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, yaw = a + Math.PI / 2;
-      const ax = Math.sin(yaw), az = Math.cos(yaw), lx = az, lz = -ax;                // avant / côté de la voiture
-      const pts = [[0, 0], [2.2, 0], [-2.2, 0], [0, 1.1], [0, -1.1]].map(([f, s2]) => [x + ax * f + lx * s2, z + az * f + lz * s2]);
-      let ok = true;
-      for (const [px, pz] of pts) {
-        const g = findGroundNear(px, pz, yRef);
-        if (g === null || Math.abs(g - g0) > 0.7 || wall(cx, cz, px, pz, 0.8) || wall(cx, cz, px, pz, 1.6)) { ok = false; break; }
-      }
-      if (ok) return { x, z, yaw };
+      if (spotFits(solid, cx, cz, x, z, yaw, yRef, g0)) return { x, z, yaw };
     }
   }
   return null;
+}
+/* La voiture tient-elle en (x, z, yaw) ? Sol à la même hauteur que g0 sous l'emprise, et aucun mur entre l'ancre (cx, cz) et ses points. */
+function spotFits(solid, cx, cz, x, z, yaw, yRef, g0) {
+  const ax = Math.sin(yaw), az = Math.cos(yaw), lx = az, lz = -ax;                // avant / côté de la voiture
+  const wall = (bx, bz, h) => {                                                    // un obstacle (hors terrain) sur le segment ancre→point à hauteur h ?
+    const dx = bx - cx, dz = bz - cz, L = Math.hypot(dx, dz); if (L < 0.01) return false;
+    rc.set(_v.set(cx, yRef + h, cz), _w.set(dx / L, 0, dz / L)); rc.near = 0; rc.far = L;
+    return rc.intersectObjects(solid, false).length > 0;
+  };
+  return [[0, 0], [2.2, 0], [-2.2, 0], [0, 1.1], [0, -1.1]].every(([f, s2]) => {
+    const px = x + ax * f + lx * s2, pz = z + az * f + lz * s2;
+    const g = findGroundNear(px, pz, yRef);
+    return g !== null && Math.abs(g - g0) <= 0.7 && !wall(px, pz, 0.8) && !wall(px, pz, 1.6);
+  });
+}
+function frontSpot() {
+  const cols = envColliders(); if (!cols || !cols.length) return null;
+  const solid = cols.filter((o) => !/^Sol_/.test(o.name));
+  const g0 = findGroundNear(FRONT.x, FRONT.z, FRONT.y); if (g0 === null) return null;
+  for (const dx of [6, -6, 9, -9, 12, -12]) {
+    const x = FRONT.x + dx, z = FRONT.z, yaw = Math.PI * 0.5;
+    if (spotFits(solid, FRONT.x, FRONT.z, x, z, yaw, FRONT.y, g0)) return { x, z, yaw };
+  }
+  return null;
+}
+/* Place la voiture devant la mosquée. Renvoie false tant que le sol / les murs ne sont pas prêts (on réessaiera) : la voiture reste alors sur l'emplacement de secours. */
+function placeInFront() {
+  const f = frontSpot();
+  if (f) { place(f.x, f.z, f.yaw, true, FRONT.y); return true; }
+  place(FRONT.x + 6, FRONT.z, Math.PI * 0.5, true, FRONT.y);
+  return false;
 }
 function findGroundNear(x, z, yRef) {
   for (const y of [yRef, yRef + 2, yRef - 2]) { const g = groundAt(x, y, z); if (g !== null && Math.abs(g - yRef) <= 3) return g; }
@@ -887,7 +907,7 @@ function drive(dt) {
   } else if (hs.length) { S.bed = hs[0]; pos.y += (hs[0] - pos.y) * (1 - Math.exp(-8 * dt)); }
   if (drowned && wsurf !== null) driftTick(dt, wsurf);
   // ne sort pas du monde (limite large autour de la ville)
-  if (pos.y < -20) place(PARK.x, PARK.z, PARK.yaw, true);
+  if (pos.y < -20) placeInFront();
   S.spin += (S.speed * dt) / WHEEL_R;
   applyTransform();
   // le personnage assis suit la voiture ; les mains suivent le volant (mélange des clips centre/gauche/droite selon le braquage)
@@ -1011,6 +1031,12 @@ function reset() {
 let acc = 0, ctlSet = false;
 /* La voiture n'existe pas pour un nouveau joueur : elle est révélée (et utilisable) une fois le premier dispositif récupéré — Tapama l'annonce alors */
 function carUnlocked() { try { return localStorage.getItem('taama.dispositif1') === '1'; } catch (_) { return false; } }
+// au déblocage (dispositif 1 récupéré), la voiture apparaît devant la mosquée
+window.addEventListener('dispositif1:taken', () => {
+  if (!car.loaded) return;
+  if (S.st !== ST.PARKED) reset();
+  S.frontTries = 40; placeInFront();
+});
 let _errOnce = false;
 M?.addFrameHook((dt) => { try { frame(dt); } catch (e) { if (!_errOnce) { _errOnce = true; console.error('[Voiture] erreur :', e && (e.stack || e)); } } });
 function frame(dt) {
@@ -1018,6 +1044,8 @@ function frame(dt) {
   const sm = window.SanctuaryMode;
   if (!ctlSet && sm && sm.vehicle) { sm.vehicle.setController(controller); ctlSet = true; }
   const unlocked = carUnlocked();
+  // débloquée mais pas encore placée devant la mosquée (sol / murs pas prêts) : on réessaie toutes les 0,5 s, garée seulement
+  if (unlocked && S.frontTries > 0 && S.st === ST.PARKED && (S._fp = (S._fp || 0) + dt) > 0.5) { S._fp = 0; S.frontTries--; if (placeInFront()) S.frontTries = 0; }
   if (sm && sm.vehicle && car.colliders) {                               // collisions seulement tant que la voiture est là
     if (unlocked && !car.colAdded) car.colAdded = car.colliders.every((m) => sm.vehicle.addCollider(m));
     else if (!unlocked && car.colAdded) { car.colliders.forEach((m) => sm.vehicle.removeCollider(m)); car.colAdded = false; }
