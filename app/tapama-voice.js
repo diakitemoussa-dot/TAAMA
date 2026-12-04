@@ -46,13 +46,29 @@ function playSegments(segs, vol) {
   const step = (i) => {
     if (my !== token || i >= segs.length) { if (my === token) { speakingAudio = false; busy = false; } return; }
     const a = new Audio(AUDIO_BASE + segs[i].f); segAudio = a;
+    // Analyseur seulement si le contexte audio tourne réellement. Sur iPhone il reste « suspendu » sans geste de l'utilisateur
+    // (et après une vidéo) : la voix passerait alors dans un circuit muet. Dans ce cas on joue l'élément directement.
     const ctx = audioGraph();
-    if (ctx) { try { ctx.resume(); outGain.gain.value = Math.min(1, vol); ctx.createMediaElementSource(a).connect(analyser); } catch (_) { a.volume = Math.min(1, vol); } }
-    else a.volume = Math.min(1, vol);
+    let routed = false;
+    if (ctx) {
+      if (ctx.state !== 'running') ctx.resume().catch(() => {});
+      if (ctx.state === 'running') { try { outGain.gain.value = Math.min(1, vol); ctx.createMediaElementSource(a).connect(analyser); routed = true; } catch (_) {} }
+    }
+    if (!routed) a.volume = Math.min(1, vol);
+    // Une phrase se termine toujours : fin normale, erreur, ou délai de sécurité (durée + 2 s). Sans cela, « Tapama parle »
+    // restait vrai et le jeu (dialogues, déplacements) attendait indéfiniment.
+    let done = false, watchdog = 0;
+    const next = (delay) => {
+      if (done) return; done = true; clearTimeout(watchdog);
+      if (my === token) { speakingAudio = false; segTimer = setTimeout(() => step(i + 1), delay); }
+    };
     a.onplaying = () => { if (my === token) speakingAudio = true; };
-    a.onended = () => { speakingAudio = false; segTimer = setTimeout(() => step(i + 1), segs[i].gap || 0); };
-    a.onerror = () => { speakingAudio = false; segTimer = setTimeout(() => step(i + 1), 0); };
-    a.play().catch(() => { if (my === token) { speakingAudio = false; busy = false; } });         // lecture refusée (autoplay) : on ne bloque personne
+    a.onended = () => next(segs[i].gap || 0);
+    a.onerror = () => next(0);
+    a.play().then(() => {
+      const limit = (isFinite(a.duration) && a.duration > 0 ? a.duration : 6) * 1000 + 2000;
+      watchdog = setTimeout(() => next(0), limit);
+    }).catch(() => { if (my === token) { speakingAudio = false; busy = false; } done = true; });   // lecture refusée (autoplay) : on ne bloque personne
   };
   step(0);
 }
