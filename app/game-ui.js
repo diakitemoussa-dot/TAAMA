@@ -24,7 +24,7 @@
 import { SCREENS } from './game-screens.js?v=14';
 import { applyTaamaLogo } from './taama-logo.js?v=3';
 import * as G from './game-save.js?v=4';
-import { detectQuality } from './device-quality.js?v=7';
+import { detectQuality } from './device-quality.js?v=8';
 import { CINE, cinematicUrl, preloadCinematic, introPre } from './intro-video.js?v=1';
 import { blackTransition, isMenuScreen, BLACK_MS } from './screen-fx.js?v=2';
 import * as P from './player-profile.js?v=2';

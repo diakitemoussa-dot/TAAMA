@@ -10,7 +10,7 @@
    Ville v2 uniquement (les positions sont calées sur djenne-ville-leger.glb).
    ========================================================== */
 import * as THREE from 'three';
-import { detectQuality } from './device-quality.js?v=7';
+import { detectQuality } from './device-quality.js?v=8';
 
 const M = window.MosqueScene;
 const LAMPS_URL = 'assets/models/djenne-lampadaires.json?v=4';

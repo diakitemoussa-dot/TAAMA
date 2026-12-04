@@ -3,6 +3,37 @@
 
 <head>
   <meta charset="UTF-8" />
+  <!-- Contrôle de compatibilité (avant tout le reste, en JavaScript ancien pour fonctionner partout) : le jeu demande
+       WebGL2 et iOS 16.4 ou plus (table d'importation). Sur un appareil plus ancien, on affiche un message clair au lieu
+       d'une page qui tourne en boucle. -->
+  <script>
+  (function () {
+    var ua = navigator.userAgent || '', why = '';
+    var m = /OS (\d+)[_.](\d+)/.exec(ua);                       // « CPU iPhone OS 16_4 » : iPhone, iPad, iPod
+    if (/iP(hone|ad|od)/.test(ua) && m && (+m[1] < 16 || (+m[1] === 16 && +m[2] < 4))) why = 'ios';
+    if (!why) {
+      try {
+        var gl2 = document.createElement('canvas').getContext('webgl2');
+        if (!gl2) why = 'webgl2';
+      } catch (e) { why = 'webgl2'; }
+    }
+    if (why) {
+      var fr = why === 'ios'
+        ? 'Ce jeu demande iOS 16.4 ou plus. Votre appareil utilise iOS ' + m[1] + '.' + m[2] + '.'
+        : 'Ce jeu demande un navigateur compatible WebGL2 (Chrome, Edge, Firefox, Safari récent).';
+      var en = why === 'ios'
+        ? 'This game requires iOS 16.4 or later. Your device runs iOS ' + m[1] + '.' + m[2] + '.'
+        : 'This game requires a WebGL2-capable browser (recent Chrome, Edge, Firefox or Safari).';
+      document.open();
+      document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TAAMA</title></head>' +
+        '<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#3a2c44;color:#f5e6c8;font-family:system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box">' +
+        '<div style="max-width:420px"><h1 style="font-size:22px;margin:0 0 16px">TAAMA</h1><p style="font-size:17px;line-height:1.45;margin:0 0 14px">' + fr + '</p>' +
+        '<p style="font-size:14px;opacity:.8;line-height:1.45;margin:0">' + en + '</p></div></body></html>');
+      document.close();
+      window.stop && window.stop();
+    }
+  })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
