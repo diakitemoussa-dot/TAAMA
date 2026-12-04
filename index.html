@@ -40,6 +40,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#1a0f24" />
   <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Ccircle cx='22' cy='22' r='20' fill='%2355415D'/%3E%3Cpolygon points='22,8 27,22 22,36 17,22' fill='%23F9D58B'/%3E%3C/svg%3E" />
   <title>Djenné · Survol du Drone</title>
   <!-- Aperçu quand on envoie le lien du jeu (WhatsApp, Facebook…) : le flyer TAAMA -->
@@ -745,11 +746,17 @@
   <script type="module" src="app/keyboard-menu.js?v=3"></script>
   <script type="module" src="app/notes.js?v=3"></script>
   <script type="module" src="app/laboratoire.js?v=39"></script>
-  <script type="module" src="app/tapama.js?v=33"></script>
+  <script type="module" src="app/tapama.js?v=34"></script>
 
   <script type="module" src="app/playtest.js?v=5"></script>   <!-- mode test uniquement (?test=1) : enregistre les actions du joueur -->
   <script type="module" src="app/game-ui.js?v=87"></script>
   <script type="module" src="app/touch-controls.js?v=18"></script>
+<script>
+  // Application installable : service worker (cache du code et des images ; modèles 3D et vidéos non mis en cache)
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch((e) => console.warn('[PWA] service worker indisponible :', e)); });
+  }
+</script>
 </body>
 
 </html>
