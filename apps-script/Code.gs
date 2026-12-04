@@ -1,5 +1,5 @@
 /* ==========================================================
-   TAAMA — joueurs dans la feuille « Bamako Drive joueur » (onglet « Joueurs »)
+   TAAMA — joueurs dans la feuille « Taama joueurs » (onglet « Joueurs »)
    ----------------------------------------------------------
    À coller dans la feuille : Extensions → Apps Script. Puis Déployer → Application Web
    (exécuter en tant que : moi ; accès : tout le monde). Voir LISEZ-MOI.md.
@@ -12,8 +12,27 @@ var NOTES_SHEET = 'Notes';
 var NOTES_COLUMNS = ['Date', 'Nom', 'ID appareil', 'Source', 'Note', 'ID note'];
 var NOTE_SOURCE_RE = /^[a-z0-9_\-]{1,20}$/i;
 var TZ = 'Africa/Bamako';
-var COLUMNS = ['Nom', 'ID appareil', 'Nombre de fois', 'Première visite', 'Dernière visite', 'Appareil',
+/* Missions (mêmes identifiants que MISSIONS dans app/game-save.js) : une colonne = date de la 1re réussite. */
+var MISSIONS = [
+  ['ouverture', 'Appel de Tapama'], ['repere', 'Dispositif 1 repéré'], ['active', 'Dispositif 1 activé'],
+  ['pris', 'Dispositif 1 récupéré'], ['labo1', 'Laboratoire 1'], ['dossier', 'Dossier'],
+  ['biblio', 'Bibliothèque (dispositif 2)'], ['labo2', 'Laboratoire 2'], ['crepissage', 'Crépissage'],
+  ['fin', 'Fin du chapitre 1']
+];
+var SEQ_FIRST = 3, SEQ_LAST = 12;     // une colonne de temps (minutes) par séquence
+var BASE_COLUMNS = ['Nom', 'ID appareil', 'Nombre de fois', 'Première visite', 'Dernière visite', 'Appareil',
   'Âge', 'Langue', 'Temps de jeu (min)', 'Chapitre', 'Séquence', 'Découvertes'];
+var COLUMNS = buildColumns();
+var BASE_N = BASE_COLUMNS.length;     // 12 : A à L
+var MISSION_AT = BASE_N + 1;          // index de la 1re colonne mission (après « Dernière étape » en M)
+var SEQ_AT = MISSION_AT + MISSIONS.length;
+
+function buildColumns() {
+  var cols = BASE_COLUMNS.concat(['Dernière étape']);
+  for (var i = 0; i < MISSIONS.length; i++) cols.push(MISSIONS[i][1]);
+  for (var s = SEQ_FIRST; s <= SEQ_LAST; s++) cols.push('Temps séq. ' + s + ' (min)');
+  return cols;
+}
 var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var NAME_RE = /^[\p{L}\p{N} .'\-]{1,40}$/u;
 var DEVICE_RE = /^(Windows|iOS|Android|Mac|Linux|Autre) · (souris|tactile)$/;
@@ -35,6 +54,21 @@ function parsePayload(raw) {
   if (age === '') return { ok: false, error: 'age_invalid' };
   var p = body.progress && typeof body.progress === 'object' ? body.progress : {};
   var discoveries = Array.isArray(p.discoveries) ? Math.min(999, p.discoveries.length) : intIn(p.discoveries, 0, 999);
+  var missions = {};
+  if (p.missions && typeof p.missions === 'object') {
+    for (var m = 0; m < MISSIONS.length; m++) {
+      var iso = p.missions[MISSIONS[m][0]];
+      if (typeof iso === 'string' && iso.length <= 40 && !isNaN(Date.parse(iso))) missions[MISSIONS[m][0]] = iso;
+    }
+  }
+  var seqMin = {};
+  if (p.seqMs && typeof p.seqMs === 'object') {
+    for (var q = SEQ_FIRST; q <= SEQ_LAST; q++) {
+      var ms = p.seqMs[q];
+      if (typeof ms === 'number' && isFinite(ms) && ms > 0) seqMin[q] = Math.round(Math.min(ms, 1e10) / 60000);
+    }
+  }
+  var lastStep = typeof p.lastStep === 'string' ? p.lastStep.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
   var note = null;
   if (body.note && typeof body.note === 'object') {
     var text = typeof body.note.texte === 'string' ? body.note.texte.replace(/\s+/g, ' ').trim() : '';
@@ -58,6 +92,9 @@ function parsePayload(raw) {
         chapter: intIn(p.chapter, 0, 99),
         sequence: intIn(p.sequence, 0, 99),
         discoveries: discoveries,
+        missions: missions,
+        seqMin: seqMin,
+        lastStep: lastStep,
         newVisit: p.newVisit === true,
         deviceLabel: typeof p.deviceLabel === 'string' && DEVICE_RE.test(p.deviceLabel) ? p.deviceLabel : ''
       }
@@ -75,16 +112,29 @@ function fmtDate(d) {
   return Utilities.formatDate(d, TZ, 'dd/MM/yyyy HH:mm:ss');
 }
 
-/** Ligne A à L. existing = ligne déjà présente (valeurs) ou null. La première visite n'est jamais réécrite. */
+/** Ligne complète (A à AG). existing = ligne déjà présente (valeurs) ou null.
+ *  La première visite et la date d'une mission déjà réussie ne sont jamais réécrites ; une case sans nouvelle valeur garde l'ancienne. */
 function buildRow(d, now, existing) {
   var prev = existing && Number(existing[2]) > 0 ? Number(existing[2]) : 0;
   var count = existing ? Math.max(1, prev + (d.progress.newVisit ? 1 : 0)) : 1;
   var first = existing && existing[3] ? existing[3] : fmtDate(now);
   var pr = d.progress;
-  return [
+  var row = [
     safeCell(d.name), d.id, count, first, fmtDate(now), safeCell(pr.deviceLabel), d.age, d.lang,
     pr.minutes, pr.chapter, pr.sequence, pr.discoveries
   ];
+  var old = function (i) { return existing && existing[i] !== undefined ? existing[i] : ''; };
+  row.push(pr.lastStep ? safeCell(pr.lastStep) : old(BASE_N));
+  for (var m = 0; m < MISSIONS.length; m++) {
+    var had = old(MISSION_AT + m);
+    var iso = pr.missions[MISSIONS[m][0]];
+    row.push(had !== '' ? had : (iso ? fmtDate(new Date(iso)) : ''));
+  }
+  for (var s = SEQ_FIRST; s <= SEQ_LAST; s++) {
+    var v = pr.seqMin[s];
+    row.push(v !== undefined ? v : old(SEQ_AT + s - SEQ_FIRST));
+  }
+  return row;
 }
 
 function getSheet() {
@@ -92,14 +142,16 @@ function getSheet() {
   return ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
 }
 
-/** En-tête : écrit A à L si la feuille est vide, ajoute G à L si elles manquent. */
+/** En-tête : écrit toutes les colonnes si la feuille est vide, sinon ajoute seulement celles qui manquent (G et suivantes). */
 function ensureHeader(sh) {
   if (sh.getLastRow() === 0) {
     sh.getRange(1, 1, 1, COLUMNS.length).setValues([COLUMNS]);
     return;
   }
   var head = sh.getRange(1, 1, 1, COLUMNS.length).getValues()[0];
-  if (!head[6]) sh.getRange(1, 7, 1, 6).setValues([COLUMNS.slice(6)]);
+  for (var i = 6; i < COLUMNS.length; i++) {
+    if (!head[i]) sh.getRange(1, i + 1, 1, 1).setValues([[COLUMNS[i]]]);
+  }
 }
 
 /** Crée ou met à jour la ligne du joueur (recherche par identifiant en colonne B). */

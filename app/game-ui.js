@@ -23,8 +23,8 @@
 
 import { SCREENS } from './game-screens.js?v=14';
 import { applyTaamaLogo } from './taama-logo.js?v=3';
-import * as G from './game-save.js?v=3';
-import { detectQuality } from './device-quality.js?v=6';
+import * as G from './game-save.js?v=4';
+import { detectQuality } from './device-quality.js?v=7';
 import { CINE, cinematicUrl, preloadCinematic, introPre } from './intro-video.js?v=1';
 import { blackTransition, isMenuScreen, BLACK_MS } from './screen-fx.js?v=2';
 import * as P from './player-profile.js?v=2';
@@ -1062,6 +1062,7 @@ function startPlayClock() {
 
 function enterGame(opts = {}) {
   inGame = true;
+  syncProgress();                                                // la connexion est comptée tout de suite (colonne « Nombre de fois »)
   window.Sfx?.play('menu-enter');                                // son d'entrée dans la partie (Nouvelle partie / Continuer)
   track('jeu', { reprise: !opts.takeoff });
   hideUI();
@@ -1717,12 +1718,24 @@ async function syncProgress() {
     await sendProfile(profile, { progress: {
       playMs: save.playMs, chapter: save.chapter, sequence: save.sequence,
       discoveries: save.discoveries, lastPlayed: save.lastPlayed,
+      missions: save.missions || {}, seqMs: save.seqMs || {},
+      lastStep: save.lastStep || G.sequenceTitle(save.sequence),
       deviceLabel: deviceLabel(),
       newVisit: !visitCounted,                      // une seule nouvelle connexion par chargement de la page
     } });
     visitCounted = true;
   } finally { progressSending = false; }
 }
+/* Missions terminées : chaque événement du jeu marque la mission (date de la 1re réussite) et envoie tout de suite la progression */
+const MISSION_EVENTS = [...new Set(G.MISSIONS.map((m) => m.ev))];
+MISSION_EVENTS.forEach((name) => window.addEventListener(name, (e) => {
+  if (!save) return;
+  const id = G.missionForEvent(name, e && e.detail);
+  if (!id || (save.missions || {})[id]) return;
+  save = G.addMission(save, id, iso());
+  persistSave();
+  syncProgress();
+}));
 window.addEventListener('pagehide', () => { syncProgress(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) syncProgress(); });
 

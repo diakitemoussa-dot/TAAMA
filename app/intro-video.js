@@ -9,7 +9,7 @@
    la lecture ne peut pas saccader ni attendre le réseau. Si le préchargement échoue, la cinématique se lit en streaming comme avant.
    Logique pure (pickCinematic) : testée sous Node (tests/intro-video.test.mjs).
    ========================================================== */
-import { currentBytesPlan } from './device-quality.js?v=6';
+import { currentBytesPlan } from './device-quality.js?v=7';
 
 export const CINE = {
   av1:   'assets/videos/taama-intro-av1-1080p.mp4',

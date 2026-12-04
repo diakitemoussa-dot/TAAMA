@@ -114,6 +114,20 @@ export function sequenceTitle(n) {
 /** Libellé d'une découverte dans la langue courante. */
 export function discoveryLabel(d) { return t(d.label); }
 
+/** Missions suivies pour la feuille des joueurs (dans l'ordre du jeu). `ev` = événement window qui la marque ; `stage` = filtre sur detail.stage. */
+export const MISSIONS = [
+  { id: 'ouverture', label: 'Appel de Tapama', ev: 'taama:ouverture-fin' },
+  { id: 'repere', label: 'Dispositif 1 repéré', ev: 'dispositif1:spotted' },
+  { id: 'active', label: 'Dispositif 1 activé', ev: 'dispositif1:active' },
+  { id: 'pris', label: 'Dispositif 1 récupéré', ev: 'dispositif1:taken' },
+  { id: 'labo1', label: 'Laboratoire 1', ev: 'lab:done', stage: 1 },
+  { id: 'dossier', label: 'Dossier', ev: 'dossier:done' },
+  { id: 'biblio', label: 'Bibliothèque (dispositif 2)', ev: 'bibliotheque:fini' },
+  { id: 'labo2', label: 'Laboratoire 2', ev: 'lab:done', stage: 2 },
+  { id: 'crepissage', label: 'Crépissage', ev: 'taama:crepissage-fini' },
+  { id: 'fin', label: 'Fin du chapitre 1', ev: 'taama:chapitre1-fin' },
+];
+
 /** Nouvelle partie : les séquences 1 et 2 (lancement, cinématique) sont déjà derrière nous. */
 export function newSave(nowIso) {
   return {
@@ -125,7 +139,32 @@ export function newSave(nowIso) {
     playMs: 0,
     lastPlayed: nowIso,
     seenIntro: true,
+    missions: {},          // id de mission -> date ISO de la première réussite
+    seqMs: {},             // numéro de séquence -> millisecondes jouées
+    lastStep: '',          // dernière mission atteinte (libellé)
   };
+}
+
+/** Missions valides d'une sauvegarde lue : seuls les ids connus avec une date correcte. */
+function cleanMissions(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const m of MISSIONS) {
+    const v = raw[m.id];
+    if (typeof v === 'string' && !Number.isNaN(Date.parse(v))) out[m.id] = v;
+  }
+  return out;
+}
+
+function cleanSeqMs(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const k of Object.keys(raw)) {
+    const n = Number(k);
+    const v = raw[k];
+    if (Number.isInteger(n) && n >= 1 && n <= SEQUENCE_COUNT && Number.isFinite(v) && v > 0) out[n] = Math.min(v, 1e10);
+  }
+  return out;
 }
 
 /** Valide une sauvegarde lue sur le disque ; null si inutilisable. */
@@ -142,6 +181,9 @@ export function sanitizeSave(raw) {
     playMs: Number.isFinite(raw.playMs) && raw.playMs > 0 ? raw.playMs : 0,
     lastPlayed: typeof raw.lastPlayed === 'string' ? raw.lastPlayed : null,
     seenIntro: !!raw.seenIntro,
+    missions: cleanMissions(raw.missions),
+    seqMs: cleanSeqMs(raw.seqMs),
+    lastStep: typeof raw.lastStep === 'string' ? raw.lastStep.slice(0, 60) : '',
   };
 }
 
@@ -174,7 +216,24 @@ export function addDiscovery(save, id) {
 }
 
 export function addPlayTime(save, ms, nowIso) {
-  return { ...save, playMs: save.playMs + Math.max(0, ms), lastPlayed: nowIso };
+  const add = Math.max(0, ms);
+  const n = save.sequence;
+  const seqMs = add > 0 && Number.isInteger(n) ? { ...(save.seqMs || {}), [n]: ((save.seqMs || {})[n] || 0) + add } : (save.seqMs || {});
+  return { ...save, playMs: save.playMs + add, seqMs, lastPlayed: nowIso };
+}
+
+/** Note la première réussite d'une mission (id de MISSIONS) ; inchangé si déjà faite ou inconnue. */
+export function addMission(save, id, nowIso) {
+  if (!MISSIONS.some((m) => m.id === id) || (save.missions || {})[id]) return save;
+  const m = MISSIONS.find((x) => x.id === id);
+  return { ...save, missions: { ...(save.missions || {}), [id]: nowIso }, lastStep: m.label };
+}
+
+/** Mission correspondant à un événement window (et à son étage éventuel), ou null. */
+export function missionForEvent(name, detail) {
+  const stage = detail && Number.isInteger(detail.stage) ? detail.stage : null;
+  const m = MISSIONS.find((x) => x.ev === name && (x.stage === undefined || x.stage === stage));
+  return m ? m.id : null;
 }
 
 /** Destinations ouvertes : « 1 sur 5 ». */

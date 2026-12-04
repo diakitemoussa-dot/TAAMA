@@ -27,7 +27,7 @@ export const QUALITY_LEVELS = ['low', 'mid', 'high'];
 export const QUALITY_PRESETS = {
   low:  { tilesDir: 'tiles-mobile', maxPixelRatio: 1,   minPixelRatio: 0.6,  shadows: false, shadowSize: 1024, shadowType: 'basic',
           headlights: false, baseLights: 1, tileLoad: 180, tileUnload: 230, tileConcurrent: 3, mobileMedia: true },
-  mid:  { tilesDir: 'tiles-mobile', maxPixelRatio: 1.5, minPixelRatio: 0.75, shadows: true,  shadowSize: 2048, shadowType: 'pcf',
+  mid:  { tilesDir: 'tiles-mobile', maxPixelRatio: 2,   minPixelRatio: 1,    shadows: true,  shadowSize: 2048, shadowType: 'pcf',
           headlights: true,  baseLights: 3, tileLoad: 220, tileUnload: 280, tileConcurrent: 4, mobileMedia: true },
   // high : résolution dynamique activée aussi (plancher 1) — séance de test : sur un PC à écran zoomé ×3, le jeu rendait en ×2
   // en permanence et tombait à 17–29 images/s ; il redescend maintenant vers ×1 quand les images/s passent sous 40.

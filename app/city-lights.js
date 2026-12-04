@@ -10,7 +10,7 @@
    Ville v2 uniquement (les positions sont calées sur djenne-ville-leger.glb).
    ========================================================== */
 import * as THREE from 'three';
-import { detectQuality } from './device-quality.js?v=6';
+import { detectQuality } from './device-quality.js?v=7';
 
 const M = window.MosqueScene;
 const LAMPS_URL = 'assets/models/djenne-lampadaires.json?v=4';
@@ -129,6 +129,12 @@ M?.addFrameHook((dt) => {
     if (poolT > 0.3) { poolT = 0; assignLights(M.camera.position); }
   }
 });
+
+/* ---------- Fenêtres allumées la nuit ----------
+   Le motif des fenêtres est dans le shader des maisons (app/mud-style.js). Ici on lui donne seulement le niveau de nuit
+   (0 le jour, 1 la nuit) par l'objet partagé window.TAAMA_WIN_NIGHT. */
+const WIN_NIGHT = (window.TAAMA_WIN_NIGHT = window.TAAMA_WIN_NIGHT || { value: 0 });
+M?.addFrameHook(() => { WIN_NIGHT.value = nightLevel(); });
 
 window.CityLights = {
   get built() { return built; },

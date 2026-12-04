@@ -139,6 +139,56 @@ test('un autre joueur : nouvelle ligne en dessous, feuille Bamako Drive existant
   assert.equal(sheet.rows[0][11], 'Découvertes');
 });
 
+test('missions, dernière étape et temps par séquence : colonnes M et suivantes', () => {
+  const { ctx, sheet } = makeEnv([]);
+  const progress = (extra) => ({ playMs: 60000, newVisit: false, deviceLabel: 'Windows · souris', ...extra });
+  ctx.doPost({ postData: { contents: payload({ progress: progress({
+    lastStep: 'Laboratoire 1',
+    missions: { ouverture: '2026-11-20T10:00:00.000Z', labo1: '2026-11-20T10:30:00.000Z', inconnue: '2026-11-20T10:30:00.000Z', pris: 'pas une date' },
+    seqMs: { 3: 120000, 5: 300000, 99: 60000 },
+  }) }) } });
+  const head = sheet.rows[0];
+  assert.equal(head[12], 'Dernière étape');
+  assert.equal(head[13], 'Appel de Tapama');
+  const col = (name) => head.indexOf(name);
+  const r = sheet.rows[1];
+  assert.equal(r[12], 'Laboratoire 1');
+  assert.equal(r[col('Appel de Tapama')], '20/11/2026 10:00:00');
+  assert.equal(r[col('Laboratoire 1')], '20/11/2026 10:30:00');
+  assert.equal(r[col('Dispositif 1 récupéré')], '', 'date invalide ignorée');
+  assert.equal(r[col('Temps séq. 3 (min)')], 2);
+  assert.equal(r[col('Temps séq. 5 (min)')], 5);
+  assert.equal(head.indexOf('Temps séq. 99 (min)'), -1);
+  // envoi suivant : la date déjà écrite n'est jamais réécrite, une mission en plus s'ajoute, case sans valeur conservée
+  ctx.doPost({ postData: { contents: payload({ progress: progress({
+    lastStep: 'Dossier',
+    missions: { ouverture: '2026-11-25T08:00:00.000Z', dossier: '2026-11-20T11:00:00.000Z' },
+    seqMs: { 5: 600000 },
+  }) }) } });
+  const r2 = sheet.rows[1];
+  assert.equal(sheet.rows.length, 2);
+  assert.equal(r2[col('Appel de Tapama')], '20/11/2026 10:00:00', 'première date conservée');
+  assert.equal(r2[col('Laboratoire 1')], '20/11/2026 10:30:00', 'mission absente du 2e envoi conservée');
+  assert.equal(r2[col('Dossier')], '20/11/2026 11:00:00');
+  assert.equal(r2[12], 'Dernière étape' === r2[12] ? '' : 'Dossier');
+  assert.equal(r2[col('Temps séq. 3 (min)')], 2, 'temps sans nouvelle valeur conservé');
+  assert.equal(r2[col('Temps séq. 5 (min)')], 10);
+});
+
+test('feuille existante sans colonnes M et suivantes : en-têtes ajoutés sans toucher aux lignes', () => {
+  const existing = [
+    ['Nom', 'ID appareil', 'Nombre de fois', 'Première visite', 'Dernière visite', 'Appareil', 'Âge', 'Langue', 'Temps de jeu (min)', 'Chapitre', 'Séquence', 'Découvertes'],
+    ['Awa', ID2, 3, '01/11/2026 10:00:00', '02/11/2026 10:00:00', 'iOS · tactile', 20, 'Français', 5, 1, 4, 0],
+  ];
+  const { ctx, sheet } = makeEnv(existing);
+  ctx.doPost({ postData: { contents: payload() } });
+  assert.equal(sheet.rows[0][12], 'Dernière étape');
+  assert.equal(sheet.rows[0][sheet.rows[0].length - 1], 'Temps séq. 12 (min)');
+  assert.equal(sheet.rows[1][0], 'Awa');
+  assert.equal(sheet.rows[1][11], 0);
+  assert.equal(sheet.rows.length, 3);
+});
+
 test('cellule jamais lue comme formule', () => {
   const { ctx } = makeEnv([]);
   assert.equal(ctx.safeCell('=SOMME(1;2)'), "'=SOMME(1;2)");

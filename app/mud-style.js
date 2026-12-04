@@ -48,6 +48,9 @@ float mudNoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0
              mix(mix(mudHash(i + vec3(0,0,1)), mudHash(i + vec3(1,0,1)), f.x), mix(mudHash(i + vec3(0,1,1)), mudHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
 `;
 
+/** Niveau de nuit partagé avec city-lights.js (0 jour, 1 nuit) : même objet des deux côtés, via window. */
+const WIN_NIGHT = (typeof window !== 'undefined') ? (window.TAAMA_WIN_NIGHT = window.TAAMA_WIN_NIGHT || { value: 0 }) : { value: 0 };
+
 /** Applique le style à un matériau de maisons (MeshStandardMaterial à couleurs de sommet). */
 export function styleMaterial(mat, { wobble = true, octaves = 2 } = {}) {
   const key = `mud-${wobble ? 'w' : 'n'}${octaves}`;
@@ -56,6 +59,7 @@ export function styleMaterial(mat, { wobble = true, octaves = 2 } = {}) {
     sh.uniforms.uTint = { value: MUD.tint };
     sh.uniforms.uTintAmt = { value: MUD.tintAmount };
     sh.uniforms.uBright = { value: MUD.brighten };
+    sh.uniforms.uWinNight = WIN_NIGHT;                              // 0 le jour, 1 la nuit (mis à jour par city-lights.js)
     sh.vertexShader = sh.vertexShader
       .replace('void main() {', `uniform float uWob;\nvarying vec3 vMudW;\nvarying vec3 vMudN;\n${NOISE_GLSL}\nvoid main() {`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -71,7 +75,17 @@ export function styleMaterial(mat, { wobble = true, octaves = 2 } = {}) {
         }`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\nvMudN = normalize(mat3(modelMatrix) * objectNormal);`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('void main() {', `uniform vec3 uTint; uniform float uTintAmt; uniform float uBright;\nvarying vec3 vMudW;\nvarying vec3 vMudN;\n${NOISE_GLSL}\nvoid main() {`)
+      .replace('void main() {', `uniform vec3 uTint; uniform float uTintAmt; uniform float uBright; uniform float uWinNight;\nvarying vec3 vMudW;\nvarying vec3 vMudN;\n${NOISE_GLSL}\nfloat winHash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nvoid main() {`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        {
+          // fenêtres du modèle (faces presque noires, couleur de sommet ~ 0.04) allumées la nuit : environ 6 sur 10 sont éclairées
+          float dark = 1.0 - step(0.075, max(vColor.r, max(vColor.g, vColor.b)));
+          float facade = step(abs(vMudN.y), 0.5);
+          float along = (abs(vMudN.x) > abs(vMudN.z)) ? vMudW.z : vMudW.x;
+          vec2 wc = floor(vec2(along / 1.4, vMudW.y / 1.4));
+          float lit = step(0.4, winHash(wc));
+          totalEmissiveRadiance += vec3(1.0, 0.68, 0.32) * 2.4 * uWinNight * facade * dark * lit;
+        }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           vec3 c = diffuseColor.rgb;
