@@ -121,7 +121,7 @@ export function createDynamicRes({ min, max, step = 0.25, windowSec = 2, lowFps 
   const st = { pr: max, t: 0, n: 0, good: 0 };
   return {
     get pr() { return st.pr; },
-    reset(newMax) { if (newMax) max = newMax; st.pr = max; st.t = st.n = st.good = 0; },
+    reset(newMax, newMin) { if (newMax) max = newMax; if (newMin > 0) min = Math.min(newMin, max); st.pr = max; st.t = st.n = st.good = 0; },
     update(dt) {
       if (!(min > 0) || !(dt > 0) || dt > 0.5) return null;
       st.t += dt; st.n++;

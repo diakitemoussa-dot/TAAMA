@@ -138,7 +138,7 @@ export function relativeDeg(bearingRad, headingRad) { return wrapPi(bearingRad -
 
 const CSS = `
 #snRouteArrow { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); top: auto; z-index: 56; pointer-events: none; display: none; align-items: center; gap: 9px;
-  padding: 3px 10px 3px 5px; border-radius: 12px; background: rgba(60,42,66,.42); color: rgba(248,243,234,.85); border: 1px solid rgba(249,213,139,.25); opacity: .85;
+  padding: 3px 10px 3px 5px; border-radius: 12px; background: rgba(44,28,16,.42); color: rgba(248,243,234,.85); border: 1px solid rgba(249,213,139,.25); opacity: .85;
   box-shadow: none; backdrop-filter: blur(3px); max-width: calc(100vw - 28px);
   font: 700 11px/1.2 'Rajdhani', 'Open Sans', system-ui, sans-serif; letter-spacing: .03em; white-space: nowrap; }
 #snRouteArrow .ra-ico { width: 18px; height: 18px; flex: none; display: block; }
@@ -154,7 +154,7 @@ const CSS = `
 /* Pastille d'itinéraire (sous la mini-carte) : mini-boussole dont l'aiguille tourne vers le trajet (cap du trajet − cap de la caméra, tour complet : utile à pied),
    puis « LIEU – distance – prochain virage » sur une ligne. En voiture, le tableau de bord (app/car-dashboard.js) montre en plus le grand cadran en demi-cercle. */
 const ICON = '<svg class="ra-ico" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="rgba(30,20,36,.7)" stroke="rgba(249,213,139,.7)" stroke-width="2"/>' +
-  '<g class="ra-needle"><path d="M16 5 L21 18 L16 15 L11 18 Z" fill="#f9d58b" stroke="rgba(60,42,66,.9)" stroke-width="1.2" stroke-linejoin="round"/></g>' +
+  '<g class="ra-needle"><path d="M16 5 L21 18 L16 15 L11 18 Z" fill="#f9d58b" stroke="rgba(44,28,16,.9)" stroke-width="1.2" stroke-linejoin="round"/></g>' +
   '<circle cx="16" cy="16" r="2" fill="#3c2a42"/></svg>';
 
 export function createRouteArrow() {

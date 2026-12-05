@@ -4,7 +4,7 @@
    Sans animation (« animations réduites ») : même image, figée sur la pose utile.
    ========================================================== */
 .gd, .gc {
-  --sand: #f8f3ea; --gold: #f9d58b; --ocher: #c98a4b; --brown: #3a281e; --plum: #55415d; --ink: #2a1d15;
+  --sand: #f8f3ea; --gold: #f9d58b; --ocher: #c98a4b; --brown: #3a281e; --plum: #3b2616; --ink: #2a1d15;
 }
 
 /* ---------- boutons communs ---------- */
@@ -73,7 +73,7 @@
 .gh-btn:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
 .gh-bub {
   position: fixed; left: 50%; top: max(10%, 48px); transform: translateX(-50%); width: min(92vw, 540px); max-height: 88vh; overflow: auto; box-sizing: border-box; padding: 12px 16px 14px;
-  border-radius: 22px; background: rgba(85, 65, 93, .98); border: 3px solid var(--gold); color: var(--sand); pointer-events: auto; box-shadow: 0 14px 44px rgba(0, 0, 0, .55);
+  border-radius: 22px; background: rgba(59,38,22, .98); border: 3px solid var(--gold); color: var(--sand); pointer-events: auto; box-shadow: 0 14px 44px rgba(0, 0, 0, .55);
 }
 .gh-bub[hidden] { display: none; }
 .gh-who { display: flex; align-items: center; gap: 10px; font: 800 18px 'Rubik', sans-serif; color: var(--gold); } .gh-who img { width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--gold); object-fit: cover; background: var(--gold); }

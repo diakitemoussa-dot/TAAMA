@@ -1,14 +1,14 @@
 /* ==========================================================
    TAPAMA — portrait 2D + bulles de texte
-   Charte Kabakoo : #55415D · #F8F3EA · #F9D58B · #C3A5C7
+   Charte Kabakoo : #3b2616 · #F8F3EA · #F9D58B · #d9bf9a
    Tous les cadres ont des coins arrondis.
    ========================================================== */
 
 #tpRoot{
-  --tp-violet: #55415D;
+  --tp-violet: #3b2616;
   --tp-cream: #F8F3EA;
   --tp-gold: #F9D58B;
-  --tp-lilac: #C3A5C7;
+  --tp-lilac: #d9bf9a;
   position: fixed;
   inset: 0;
   z-index: 9000;                  /* au-dessus du jeu et des menus, sous les toasts manette (9500) */
@@ -57,7 +57,7 @@
   padding: 0 18px;
   border-radius: 14px;
   border: 1px solid rgba(248,243,234,.6);
-  background: rgba(85,65,93,.78);
+  background: rgba(59,38,22,.78);
   font-size: .92rem;
 }
 .tp-btn:hover{ filter: brightness(1.12); }
@@ -84,8 +84,8 @@
   opacity: 0;
   transition: opacity .35s ease;
   background:
-    linear-gradient(0deg, rgba(85,65,93,.88) 0%, rgba(85,65,93,0) 55%),
-    rgba(40,26,46,.62);
+    linear-gradient(0deg, rgba(59,38,22,.88) 0%, rgba(59,38,22,0) 55%),
+    rgba(30,19,11,.62);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
@@ -181,7 +181,7 @@
   font-weight: 700;
   padding: 3px 10px;
   border-radius: 999px;
-  background: rgba(85,65,93,.15);
+  background: rgba(59,38,22,.15);
 }
 .tp-dialogue.is-player .tp-d-tab{ background: var(--tp-lilac); }
 
@@ -189,9 +189,9 @@
   box-sizing: border-box;
   padding: 26px 32px 22px;
   border-radius: 28px;
-  background: rgba(85,65,93,.95);
+  background: rgba(59,38,22,.95);
   border: 2px solid var(--tp-gold);
-  box-shadow: 0 18px 50px rgba(40,26,46,.45);
+  box-shadow: 0 18px 50px rgba(30,19,11,.45);
   cursor: pointer;
 }
 .tp-dialogue.is-player .tp-d-bubble{ border-color: var(--tp-lilac); }
@@ -233,7 +233,7 @@
   flex-wrap: wrap;
   padding: 9px 16px;
   border-radius: 16px;
-  background: rgba(85,65,93,.82);
+  background: rgba(59,38,22,.82);
   font-size: .82rem;
 }
 .tp-d-hints span{ display: inline-flex; align-items: center; gap: 8px; }
@@ -249,7 +249,7 @@
   box-sizing: border-box;
   padding: 20px 24px;
   border-radius: 24px;
-  background: rgba(85,65,93,.97);
+  background: rgba(59,38,22,.97);
   border: 2px solid var(--tp-lilac);
   display: flex;
   flex-direction: column;
@@ -280,9 +280,9 @@
   box-sizing: border-box;
   padding: 16px 22px 16px 16px;
   border-radius: 28px;
-  background: rgba(85,65,93,.94);
+  background: rgba(59,38,22,.94);
   border: 2px solid var(--tp-gold);
-  box-shadow: 0 14px 40px rgba(40,26,46,.45);
+  box-shadow: 0 14px 40px rgba(30,19,11,.45);
 }
 .tp-r-av{
   position: relative;
@@ -318,7 +318,7 @@
   position: absolute;
   inset: 0;
   pointer-events: auto;
-  background: rgba(85,65,93,.78);
+  background: rgba(59,38,22,.78);
   opacity: 0;
   transition: opacity .3s ease;
 }
@@ -328,9 +328,9 @@
   pointer-events: auto;
   box-sizing: border-box;
   border-radius: 28px;
-  background: rgba(85,65,93,.96);
+  background: rgba(59,38,22,.96);
   border: 2px solid var(--tp-gold);
-  box-shadow: 0 18px 50px rgba(40,26,46,.45);
+  box-shadow: 0 18px 50px rgba(30,19,11,.45);
   opacity: 0;
   transform: translateY(12px);
   transition: opacity .3s ease, transform .3s ease;
@@ -431,7 +431,7 @@
   opacity: 0;
   padding: 12px 22px;
   border-radius: 16px;
-  background: rgba(85,65,93,.95);
+  background: rgba(59,38,22,.95);
   border: 1px solid var(--tp-gold);
   font-weight: 700;
   font-size: .95rem;
@@ -496,7 +496,7 @@
   font: 800 1rem 'Rubik', sans-serif; letter-spacing: .02em;
   background: rgba(248,243,234,.12); color: #F8F3EA;
 }
-.tp-ask-yes{ background: var(--tp-gold); color: #55415D; }
+.tp-ask-yes{ background: var(--tp-gold); color: #3b2616; }
 .tp-ask-btn:hover{ filter: brightness(1.12); }
 .tp-ask-btn:focus-visible{ outline: 3px solid #F8F3EA; outline-offset: 3px; }
 .tp-ask-btn .tp-k{ font-size: .72rem; padding: 1px 7px; }

@@ -67,7 +67,7 @@ function openPanel() {
   panel.id = 'notesPanel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', tr('Mes notes'));
   panel.style.cssText = 'position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;background:rgba(20,12,26,.72);font-family:"Open Sans",system-ui,sans-serif;color:#f8f3ea;padding:16px;box-sizing:border-box';
   const card = document.createElement('div');
-  card.style.cssText = 'width:min(720px,100%);max-height:88vh;display:flex;flex-direction:column;gap:14px;padding:26px 28px;border-radius:24px;background:rgba(85,65,93,.97);border:1px solid rgba(248,243,234,.55);box-shadow:0 16px 60px rgba(0,0,0,.6);box-sizing:border-box';
+  card.style.cssText = 'width:min(720px,100%);max-height:88vh;display:flex;flex-direction:column;gap:14px;padding:26px 28px;border-radius:24px;background:rgba(59,38,22,.97);border:1px solid rgba(248,243,234,.55);box-shadow:0 16px 60px rgba(0,0,0,.6);box-sizing:border-box';
   const h = document.createElement('div'); h.style.cssText = 'font-family:Rubik,sans-serif;font-weight:800;font-size:26px;color:#f9d58b';
   h.textContent = tr('Mes notes');
   const sub = document.createElement('div'); sub.style.cssText = 'font-size:15px;opacity:.85'; sub.textContent = tr('Les phrases que tu as retenues, écrites avec tes mots.');
@@ -82,7 +82,7 @@ function openPanel() {
     it.append(t, m); box.appendChild(it);
   }
   const close = document.createElement('button'); close.type = 'button'; close.textContent = tr('Fermer');
-  close.style.cssText = 'align-self:flex-end;min-height:48px;padding:0 28px;border:0;border-radius:14px;background:#f9d58b;color:#55415d;font:700 18px Rubik,sans-serif;cursor:pointer;box-shadow:0 0 0 3px #f8f3ea;touch-action:manipulation';
+  close.style.cssText = 'align-self:flex-end;min-height:48px;padding:0 28px;border:0;border-radius:14px;background:#f9d58b;color:#3b2616;font:700 18px Rubik,sans-serif;cursor:pointer;box-shadow:0 0 0 3px #f8f3ea;touch-action:manipulation';
   close.addEventListener('click', closePanel);
   const hint = document.createElement('div'); hint.style.cssText = 'font-size:13px;opacity:.75'; hint.textContent = window.GamepadKit?.connected?.() ? '↕ ' + tr('défiler') + ' · ○ / ✕ ' + tr('fermer') : '↑ ↓ ' + tr('défiler') + ' · ' + tr('Échap') + ' ' + tr('fermer');
   card.append(h, sub, box, close, hint); panel.appendChild(card); document.body.appendChild(panel);

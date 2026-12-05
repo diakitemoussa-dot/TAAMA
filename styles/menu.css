@@ -84,7 +84,7 @@
   border-radius: 16px;
   background: linear-gradient(180deg, rgba(24,15,32,.88), rgba(12,8,18,.93));
   border: 1.5px solid rgba(249,213,139,.4);
-  color: #f0e7ff;
+  color: #fbeed2;
   cursor: pointer;
   font: inherit;
   transition: transform .16s ease, border-color .2s ease, box-shadow .2s ease;
@@ -181,7 +181,7 @@
   border-radius: 14px;
   border: 1.5px solid rgba(249,213,139,.28);
   background: rgba(10,7,15,.6);
-  color: #f0e7ff;
+  color: #fbeed2;
   cursor: pointer;
   font: inherit;
   transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;

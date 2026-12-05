@@ -10,7 +10,7 @@
    Les tests de la logique pure (choix des candidats) sont dans device-quality.js.
    ========================================================== */
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { currentBytesPlan, modelVariantUrls, cityCandidates } from './device-quality.js?v=8';
+import { currentBytesPlan, modelVariantUrls, cityCandidates } from './device-quality.js?v=9';
 
 const BASIS_PATH = new URL('../assets/vendor/basis/', import.meta.url).href;
 

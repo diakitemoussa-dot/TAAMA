@@ -55,6 +55,7 @@ function playSegments(segs, vol) {
       if (ctx.state === 'running') { try { outGain.gain.value = Math.min(1, vol); ctx.createMediaElementSource(a).connect(analyser); routed = true; } catch (_) {} }
     }
     if (!routed) a.volume = Math.min(1, vol);
+    a._direct = !routed;                                          // joué sans analyseur : son volume suit les réglages en direct (voir 'settings:changed')
     // Une phrase se termine toujours : fin normale, erreur, ou délai de sécurité (durée + 2 s). Sans cela, « Tapama parle »
     // restait vrai et le jeu (dialogues, déplacements) attendait indéfiniment.
     let done = false, watchdog = 0;
@@ -85,6 +86,12 @@ function line(raw, mood) {
   busy = true; loadManifest(lg).then(() => { if (my === token) busy = false; play(); });                                    // première réplique avant le chargement du manifeste : elle est jouée dès qu'il arrive
   return true;
 }
+
+/* Options › Audio : le volume (ou « Couper tous les sons ») change aussi la phrase en cours, pas seulement la suivante. */
+if (typeof window !== 'undefined') window.addEventListener('settings:changed', () => {
+  const GA = window.GameAudio; const g = GA && GA.gain ? Math.min(1, GA.gain('master')) : 1;
+  try { if (outGain) outGain.gain.value = g; if (segAudio && segAudio._direct) segAudio.volume = g; } catch (_) {}
+});
 
 if (typeof window !== 'undefined') window.TapamaVoice = {
   line, stop, lineKey,

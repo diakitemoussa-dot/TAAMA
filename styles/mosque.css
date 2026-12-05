@@ -130,7 +130,7 @@
 
 /* ==========================================================
    Boutons d'action sur la maquette — style néon
-   (palette de l'expérience : or #f9d58b / ambre #f9b46b / violet #55415d)
+   (palette de l'expérience : or #f9d58b / ambre #f9b46b / violet #3b2616)
    ========================================================== */
 .mq-ui{
   position: absolute;
@@ -475,8 +475,8 @@
   border-radius: 0;
   box-shadow: none;
   text-shadow:
-    1px 1px 0 rgba(85,65,93,.8),
-    2px 2px 0 rgba(85,65,93,.5),
+    1px 1px 0 rgba(59,38,22,.8),
+    2px 2px 0 rgba(59,38,22,.5),
     3px 3px 8px rgba(0,0,0,.35);
 }
 .mq-info-list li::before{
@@ -557,7 +557,7 @@
   }
 
   .mq-info-list li{
-    background: rgba(85, 65, 93, 0.6);
+    background: rgba(59,38,22, 0.6);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     border: 1px solid rgba(249, 213, 139, 0.22);

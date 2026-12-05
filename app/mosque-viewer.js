@@ -14,8 +14,9 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { TileStreamer } from './spatial-streaming.js?v=3';
-import { detectQuality, QUALITY_PRESETS, createDynamicRes, currentBytesPlan } from './device-quality.js?v=8';
+import { detectQuality, QUALITY_PRESETS, createDynamicRes, currentBytesPlan } from './device-quality.js?v=9';
 import { loadCity } from './gltf-extras.js?v=2';
+import { SketchPass, sketchWanted, addDepthTargets } from './sketch-style.js?v=3';
 
 const canvas    = document.getElementById('mosqueCanvas');
 const stage     = document.getElementById('mosqueStage');
@@ -102,6 +103,23 @@ mixPass.needsSwap = true;
 
 const finalComposer = new EffectComposer(renderer);
 finalComposer.addPass(renderScene);
+// Style dessin à l'encre et au crayon (app/sketch-style.js) : juste après le rendu de la scène, avant le halo
+let sketchPass = null;
+if (sketchWanted(QUALITY)) {
+  addDepthTargets(finalComposer);
+  sketchPass = new SketchPass(camera, { hatch: QUALITY === 'high' });
+  finalComposer.addPass(sketchPass);
+}
+// Rendu sans halo (cas courant) : même style, sans la passe de halo
+let sketchComposer = null;
+if (sketchPass) {
+  sketchComposer = new EffectComposer(renderer);
+  addDepthTargets(sketchComposer);
+  sketchComposer.addPass(renderScene);
+  sketchComposer.addPass(sketchPass);
+  sketchComposer.addPass(new OutputPass());
+}
+window.SketchStyle = { get pass() { return sketchPass; }, get active() { return !!sketchPass; }, setStrength(v) { if (sketchPass) sketchPass.material.uniforms.uStrength.value = Math.max(0, Math.min(1, v)); }, get strength() { return sketchPass ? sketchPass.material.uniforms.uStrength.value : 0; } };
 finalComposer.addPass(mixPass);
 finalComposer.addPass(new OutputPass());
 
@@ -599,6 +617,7 @@ const resize = () => {
   camera.updateProjectionMatrix();
   bloomComposer.setSize(w, h);
   finalComposer.setSize(w, h);
+  if (sketchComposer) sketchComposer.setSize(w, h);
 };
 window.addEventListener('resize', resize);
 
@@ -608,7 +627,7 @@ let gameUpdate = null;   // fonction(dt) fournie par drone-game.js quand le mode
 const tick = () => {
   raf = requestAnimationFrame(tick);
   const dt = clock.getDelta();
-  { const pr = dynRes.update(dt); if (pr) { renderer.setPixelRatio(pr); bloomComposer.setPixelRatio(pr); finalComposer.setPixelRatio(pr); resize(); } }
+  { const pr = dynRes.update(dt); if (pr) { renderer.setPixelRatio(pr); bloomComposer.setPixelRatio(pr); finalComposer.setPixelRatio(pr); if (sketchComposer) sketchComposer.setPixelRatio(pr); resize(); } }
 
   if (mixer) mixer.update(dt);                      // joue l'animation des nuages
   for (const fn of frameHooks){ try { fn(dt); } catch (_) {} }   // hooks externes (ciel, nuages…)
@@ -644,6 +663,7 @@ const tick = () => {
   }
 
   if (glowActive) renderSelectiveBloom();           // halo doré (bloom sélectif)
+  else if (sketchComposer) sketchComposer.render(dt);   // rendu normal + style dessin
   else            renderer.render(scene, camera);   // rendu normal (perf)
 };
 
@@ -708,7 +728,7 @@ window.MosqueScene = {
   applyQuality(level){                  // Options › Qualité graphique (la résolution change tout de suite ; les tuiles au prochain lancement)
     const p = QUALITY_PRESETS[level] || QUALITY_PRESET;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, p.maxPixelRatio));
-    dynRes.reset(Math.min(window.devicePixelRatio, p.maxPixelRatio));
+    dynRes.reset(Math.min(window.devicePixelRatio, p.maxPixelRatio), p.minPixelRatio);     // bornes du nouveau palier (le minimum n'était pas mis à jour)
     resize();
     return p;
   },

@@ -7,7 +7,7 @@
 
 /* L'ancienne intro (texte d'entrée, tablette « Décolle le drone », compte à rebours) est remplacée.
    ?legacy=1 dans l'URL la rétablit. */
-html.gu, html.gu body{ background: #55415D; overflow: hidden; }
+html.gu, html.gu body{ background: #3b2616; overflow: hidden; }
 html.gu #stage > *:not(#mosqueStage):not(#soundToggle){ display: none !important; }
 html.gu #glitchOverlay{ display: none !important; }
 
@@ -15,21 +15,21 @@ html.gu #glitchOverlay{ display: none !important; }
   position: fixed;
   inset: 0;
   z-index: 68;                    /* au-dessus des menus de la maquette (65–66), sous l'écran de rotation (70) */
-  background: #55415D;
+  background: #3b2616;
   overflow: hidden;
   font-family: 'Open Sans', system-ui, sans-serif;
 }
 #guRoot[hidden]{ display: none; }
 
 /* Pause : la partie reste visible derrière un voile violet */
-#guRoot.is-pause{ background: rgba(85,65,93,.72); }
+#guRoot.is-pause{ background: rgba(59,38,22,.72); }
 #guRoot.is-pause .gu-bg{ display: none; }
 
 /* Marges autour de l'écran 16:9 : même image, floutée — teintée comme l'écran affiché pour qu'aucun raccord ne se voie */
 .gu-bg{
   position: absolute;
   inset: -40px;
-  background: #55415D url('../assets/images/menu-djenne-couchant.jpg') center / cover no-repeat;
+  background: #3b2616 url('../assets/images/menu-djenne-couchant.jpg') center / cover no-repeat;
   filter: blur(22px) brightness(.85);
 }
 
@@ -38,7 +38,7 @@ html.gu #glitchOverlay{ display: none !important; }
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: #55415D;
+  background: #3b2616;
   opacity: 0;
   transition: opacity .28s ease;
 }
@@ -71,7 +71,7 @@ html.gu #glitchOverlay{ display: none !important; }
   z-index: 9400;
   padding: 4px 10px;
   border-radius: 10px;
-  background: rgba(85,65,93,.85);
+  background: rgba(59,38,22,.85);
   color: #F8F3EA;
   font: 700 12px/1.3 'Open Sans', system-ui, sans-serif;
   pointer-events: none;
@@ -104,7 +104,7 @@ body.mode-campaign #soundToggle{ display: none !important; }
   position: absolute; inset: 0; z-index: 5;
   flex-direction: column; align-items: center; justify-content: center; gap: 14px;
   padding: 24px; text-align: center;
-  background: rgba(85,65,93,.97); color: #F8F3EA;
+  background: rgba(59,38,22,.97); color: #F8F3EA;
   font: 700 18px/1.4 'Open Sans', system-ui, sans-serif;
 }
 .gu-rotatemsg p{ margin: 0; max-width: 18em; }

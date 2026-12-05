@@ -105,7 +105,7 @@ const TAU = Math.PI * 2;
 const wrapDeg = (a) => ((a + 540) % 360) - 180;
 const smoothDeg = (cur, target, dt, rate) => cur + wrapDeg(target - cur) * (1 - Math.exp(-rate * Math.max(0, dt)));
 
-/* ---------- dessin : bandeau « hologramme » aux couleurs du jeu (or #f9d58b, crème #f8f3ea, violet #55415d, corail #ff8a6a) ---------- */
+/* ---------- dessin : bandeau « hologramme » aux couleurs du jeu (or #f9d58b, crème #f8f3ea, violet #3b2616, corail #ff8a6a) ---------- */
 const GOLD = '#f9d58b', CREAM = '#f8f3ea', CORAL = '#ff8a6a', GOOD = '#62e08a', ALERT = '#ff5a48';
 export const SPEED_BARS = 36;                 // barres du compteur circulaire
 export const BAR_SEGS = 12;                   // segments des jauges de droite
@@ -196,12 +196,12 @@ const CSS = `
 #snDash.on { opacity: 1; }
 #snDash svg { display: block; overflow: visible; }
 #snDash .cd-art { position: absolute; left: 0; top: 0; width: ${PANEL_W}px; height: 188px; }
-#snDash .cd-frame { fill: rgba(70,52,78,.66); stroke: ${GOLD}; stroke-width: 1.8; filter: drop-shadow(0 0 7px rgba(249,213,139,.45)); }
+#snDash .cd-frame { fill: rgba(52,34,20,.9); stroke: #1d1209; stroke-width: 4; filter: drop-shadow(1.5px 2px 0 #1d1209); }
 #snDash .cd-sb { stroke: rgba(248,243,234,.16); transition: stroke .08s; }
-#snDash .cd-sb.lit { stroke: ${GOLD}; filter: drop-shadow(0 0 3px rgba(249,213,139,.7)); }
-#snDash .cd-sb.lit.hot { stroke: ${CORAL}; filter: drop-shadow(0 0 3px rgba(255,138,106,.8)); }
+#snDash .cd-sb.lit { stroke: ${GOLD}; filter: drop-shadow(1.5px 2px 0 #1d1209); }
+#snDash .cd-sb.lit.hot { stroke: ${CORAL}; filter: drop-shadow(1.5px 2px 0 #1d1209); }
 #snDash .cd-radar { position: absolute; left: 14px; top: 36px; width: 124px; height: 124px; pointer-events: auto; cursor: pointer; }
-#snDash .cd-radar .cd-clip { position: absolute; inset: 8px; border-radius: 50%; overflow: hidden; background: rgba(40,28,48,.85); }
+#snDash .cd-radar .cd-clip { position: absolute; inset: 8px; border-radius: 50%; overflow: hidden; background: rgba(30,19,11,.85); }
 #snDash .cd-radar canvas { width: 100%; height: 100%; display: block; transform-origin: 50% 50%; }
 #snDash .cd-radar .cd-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
 #snDash .cd-radar .cd-lbl { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font-size: 11px; font-weight: 800; letter-spacing: 1.4px; color: ${GOLD}; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
@@ -211,27 +211,27 @@ const CSS = `
 #snDash .cd-trace.bad { fill: url(#cdRoadR); stroke: #ffd2c8; } #snDash .cd-trace.bad.dim { opacity: .4; }
 #snDash .cd-trace.idle, #snDash .cd-trace-glow.idle, #snDash .cd-road-mid.idle { display: none; }
 #snDash .cd-gneedle path { transition: fill .18s, opacity .08s; }
-#snDash .cd-gneedle.good path { fill: ${GOOD}; filter: drop-shadow(0 0 6px rgba(98,224,138,.8)); }
-#snDash .cd-gneedle.ok path, #snDash .cd-gneedle.bad path { fill: ${ALERT}; filter: drop-shadow(0 0 6px rgba(255,90,72,.85)); }
+#snDash .cd-gneedle.good path { fill: ${GOOD}; filter: drop-shadow(1.5px 2px 0 #1d1209); }
+#snDash .cd-gneedle.ok path, #snDash .cd-gneedle.bad path { fill: ${ALERT}; filter: drop-shadow(1.5px 2px 0 #1d1209); }
 #snDash .cd-gneedle.bad.dim { opacity: .18; }
 #snDash .cd-turn { position: absolute; top: 64px; width: 30px; height: 30px; opacity: 0; transition: opacity .15s; }
 #snDash .cd-turn.hint, #snDash .cd-turn.on { opacity: 1; }
 #snDash .cd-turn svg { width: 30px; height: 30px; }
 #snDash .cd-turn path { fill: rgba(248,243,234,.10); stroke: rgba(248,243,234,.28); stroke-width: 1.2; transition: fill .08s; }
 #snDash .cd-turn.hint path { fill: rgba(98,224,138,.38); stroke: rgba(98,224,138,.7); }
-#snDash .cd-turn.on path { fill: ${GOOD}; stroke: #d6ffe3; filter: drop-shadow(0 0 6px rgba(98,224,138,.9)); }
+#snDash .cd-turn.on path { fill: ${GOOD}; stroke: #d6ffe3; filter: drop-shadow(1.5px 2px 0 #1d1209); }
 #snDash .cd-tl { left: 292px; } #snDash .cd-tr { left: 438px; }
 #snDash .cd-right { position: absolute; left: 498px; top: 62px; width: 132px; height: 96px; }
 #snDash .cd-gears { position: absolute; left: 0; top: 24px; width: 132px; display: flex; justify-content: space-between; font-size: 15px; font-weight: 800; letter-spacing: .02em; }
 #snDash .cd-gears span { width: 22px; text-align: center; color: rgba(248,243,234,.38); }
 #snDash .cd-gears span.cur { color: ${CREAM}; }
-#snDash .cd-gbox { position: absolute; top: 0; left: 0; width: 28px; height: 22px; line-height: 20px; text-align: center; font-size: 16px; font-weight: 800; border: 1.6px solid ${GOLD}; border-radius: 7px; background: rgba(40,28,48,.75); color: ${GOLD}; transition: left .12s; }
+#snDash .cd-gbox { position: absolute; top: 0; left: 0; width: 28px; height: 22px; line-height: 20px; text-align: center; font-size: 16px; font-weight: 800; border: 1.6px solid ${GOLD}; border-radius: 7px; background: rgba(30,19,11,.75); color: ${GOLD}; transition: left .12s; }
 #snDash .cd-icons { position: absolute; left: 0; top: 56px; display: flex; gap: 8px; }
 #snDash .cd-ic { width: 22px; height: 22px; }
 #snDash .cd-ic svg { width: 22px; height: 22px; fill: rgba(248,243,234,.22); stroke: rgba(248,243,234,.3); }
-#snDash .cd-ic.green svg { fill: ${GOOD}; stroke: ${GOOD}; filter: drop-shadow(0 0 4px rgba(98,224,138,.7)); }
-#snDash .cd-ic.amber svg { fill: #ffb44a; stroke: #ffb44a; filter: drop-shadow(0 0 4px rgba(255,180,74,.7)); }
-#snDash .cd-ic.red svg { fill: ${ALERT}; stroke: ${ALERT}; filter: drop-shadow(0 0 4px rgba(255,90,72,.8)); }
+#snDash .cd-ic.green svg { fill: ${GOOD}; stroke: ${GOOD}; filter: drop-shadow(1.5px 2px 0 #1d1209); }
+#snDash .cd-ic.amber svg { fill: #ffb44a; stroke: #ffb44a; filter: drop-shadow(1.5px 2px 0 #1d1209); }
+#snDash .cd-ic.red svg { fill: ${ALERT}; stroke: ${ALERT}; filter: drop-shadow(1.5px 2px 0 #1d1209); }
 #snDash .cd-ic.hazard svg { fill: none; }
 #snDash .cd-ic.hazard.red svg circle { fill: ${ALERT}; }
 #snDash .cd-bars { position: absolute; left: 650px; top: 64px; width: 92px; display: flex; flex-direction: column; gap: 9px; }
@@ -240,12 +240,12 @@ const CSS = `
 #snDash .cd-bar.warn svg { fill: none; stroke: #ffb44a; }
 #snDash .cd-bar .cd-segs { display: flex; gap: 1.5px; flex: 1; height: 12px; }
 #snDash .cd-bar .cd-segs i { flex: 1; border-radius: 1.5px; background: rgba(248,243,234,.16); transform: skewX(-18deg); }
-#snDash .cd-bar .cd-segs i.on { background: ${GOLD}; box-shadow: 0 0 4px rgba(249,213,139,.6); }
-#snDash .cd-bar.warn .cd-segs i.on { background: #ffb44a; box-shadow: 0 0 4px rgba(255,180,74,.6); }
-#snDash .cd-bar.warn.red .cd-segs i.on { background: ${ALERT}; box-shadow: 0 0 4px rgba(255,90,72,.7); }
+#snDash .cd-bar .cd-segs i.on { background: ${GOLD}; box-shadow: 1px 1px 0 #1d1209; }
+#snDash .cd-bar.warn .cd-segs i.on { background: #ffb44a; box-shadow: 1px 1px 0 #1d1209; }
+#snDash .cd-bar.warn.red .cd-segs i.on { background: ${ALERT}; box-shadow: 1px 1px 0 #1d1209; }
 #snDash .cd-hint { position: absolute; right: 8px; bottom: calc(100% - 18px); display: flex; gap: 7px; flex-wrap: nowrap; white-space: nowrap; opacity: 0; transition: opacity .6s; }
 #snDash .cd-hint.show { opacity: 1; }
-#snDash .cd-key { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 6px; border-radius: 9px; background: rgba(70,52,78,.82); border: 1px solid rgba(249,213,139,.7); color: ${CREAM}; font: 700 13px 'Rajdhani', 'Open Sans', system-ui, sans-serif; letter-spacing: .02em; box-shadow: 0 0 8px rgba(249,213,139,.25); }
+#snDash .cd-key { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px 5px 6px; border-radius: 9px; background: rgba(52,34,20,.82); border: 2.5px solid #1d1209; box-shadow: 3px 3px 0 #1d1209; color: ${CREAM}; font: 700 13px 'Rajdhani', 'Open Sans', system-ui, sans-serif; letter-spacing: .02em; box-shadow: 3px 3px 0 #1d1209; }
 #snDash .cd-key kbd { min-width: 20px; padding: 1px 5px; text-align: center; border: 1.2px solid ${GOLD}; border-radius: 6px; color: ${GOLD}; font: 800 12px 'Rajdhani', system-ui, sans-serif; }
 `;
 

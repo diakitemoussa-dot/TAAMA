@@ -1,5 +1,5 @@
 /* GUIDE — écran « Comment jouer » (chargé à l'ouverture ; variables et boutons : guide.css) */
-.gd { --sand: #f8f3ea; --gold: #f9d58b; --ocher: #c98a4b; --brown: #3a281e; --plum: #55415d; --ink: #2a1d15; }
+.gd { --sand: #f8f3ea; --gold: #f9d58b; --ocher: #c98a4b; --brown: #3a281e; --plum: #3b2616; --ink: #2a1d15; }
 /* ---------- écran ---------- */
 .gd {
   position: fixed; inset: 0; z-index: 9200; display: flex; align-items: center; justify-content: center;
@@ -42,7 +42,7 @@
 .gd-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.4vh, 14px); }
 .gd-stage { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .gd-sc, .gd-dv { min-height: 0; min-width: 0; border-radius: 20px; background: rgba(0, 0, 0, .28); border: 1px solid rgba(248, 243, 234, .22); overflow: hidden; position: relative; }
-.gd-sc { background: linear-gradient(180deg, #55415d 0 50%, #7a4f2f 50% 100%); }
+.gd-sc { background: linear-gradient(180deg, #3b2616 0 50%, #7a4f2f 50% 100%); }
 .gd-sc svg.gd-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
 .gd-dv { container-type: size; display: flex; align-items: center; justify-content: center; }
 .gd-txt { flex: none; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -117,7 +117,7 @@
 .gd-tl .gd-lg { animation: gdLg 3s infinite; animation-delay: calc(var(--i, 0) * .6s); font-size: max(16px, 1.2vw); }
 .gd-ph {
   position: relative; container-type: inline-size; width: min(100cqw, calc(100cqh * 844 / 390)); aspect-ratio: 844 / 390; box-sizing: border-box;
-  border: 5px solid #1f140e; border-radius: 22px; background: linear-gradient(180deg, #55415d, #b8664a 62%, #e8a04d); overflow: hidden; box-shadow: 0 0 0 2px rgba(249, 213, 139, .5);
+  border: 5px solid #1f140e; border-radius: 22px; background: linear-gradient(180deg, #3b2616, #b8664a 62%, #e8a04d); overflow: hidden; box-shadow: 0 0 0 2px rgba(249, 213, 139, .5);
 }
 .gd-ph::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 34%; background: #7a4f2f; }
 .gd-ctl { position: absolute; transform: translate(-50%, -50%); width: calc(var(--d) * 100cqw / 844); aspect-ratio: 1; opacity: .34; }
@@ -277,4 +277,4 @@
 .gd-menu b { display: block; height: 14%; border-radius: 8px; background: #cdb99a; position: relative; } .gd-menu b.sel { background: var(--gold); box-shadow: 0 0 0 3px rgba(249, 213, 139, .5); }
 .gd-menu .gd-fing { left: 62%; top: 30%; width: 9cqw; height: 9cqw; animation: gdTap 3s ease-in-out infinite; }
 
-.gd-film { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 14px; background: #2a1f33; }
+.gd-film { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 14px; background: #21150c; }

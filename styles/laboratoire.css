@@ -1,14 +1,14 @@
 /* ==========================================================
    LABORATOIRE DE TAPAMA — décor SVG + énigmes + projection
    Palette : brun/ocre/sable, jaune doré #F9D58B, violet de la charte
-   #55415D (comme les bulles de Tapama), accents bleu électrique #1E90FF.
+   #3b2616 (comme les bulles de Tapama), accents bleu électrique #1E90FF.
    z-index 8500 : sous les dialogues de Tapama (9000) qui s'affichent par-dessus.
    ========================================================== */
 
 .lab-root{
   --lab-gold: #F9D58B;
   --lab-gold-d: #C9A24B;
-  --lab-violet: #55415D;
+  --lab-violet: #3b2616;
   --lab-cream: #F8F3EA;
   --lab-blue: #1E90FF;
   --lab-ice: #9FD4FF;
@@ -103,7 +103,7 @@
   font-family: 'Open Sans', system-ui, sans-serif; font-weight: 700; font-size: .92rem;
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   min-height: 44px; padding: 0 18px; border-radius: 14px; cursor: pointer;
-  color: var(--lab-cream); background: rgba(85,65,93,.82);
+  color: var(--lab-cream); background: rgba(59,38,22,.82);
   border: 1px solid rgba(248,243,234,.55);
 }
 .lab-btn:hover{ filter: brightness(1.14); }
@@ -149,7 +149,7 @@
 
 .lab-bubble{
   padding: 14px 16px 14px; border-radius: 20px;
-  background: rgba(85,65,93,.95); border: 2px solid var(--lab-gold);
+  background: rgba(59,38,22,.95); border: 2px solid var(--lab-gold);
   box-shadow: 0 14px 36px rgba(20,12,8,.5);
 }
 .lab-bubble.pop{ animation: labBubble .35s ease; }
@@ -232,8 +232,8 @@
   background: rgba(14,9,6,.78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); padding: 20px;
 }
 .lab-h-list{ width: min(640px, 92vw); max-height: 62vh; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
-.lab-h-row{ padding: 12px 16px; border-radius: 16px; background: rgba(85,65,93,.95); border: 1px solid var(--lab-gold); line-height: 1.45; }
-.lab-h-row.is-player{ border-color: #C3A5C7; background: rgba(60,46,66,.95); }
+.lab-h-row{ padding: 12px 16px; border-radius: 16px; background: rgba(59,38,22,.95); border: 1px solid var(--lab-gold); line-height: 1.45; }
+.lab-h-row.is-player{ border-color: #d9bf9a; background: rgba(60,46,66,.95); }
 .lab-h-row b{ display: block; font-family: 'Rubik', sans-serif; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; color: var(--lab-gold); margin-bottom: 2px; }
 .lab-h-empty{ opacity: .8; text-align: center; }
 

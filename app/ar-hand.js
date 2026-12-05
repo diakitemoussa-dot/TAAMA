@@ -42,12 +42,12 @@ function buildDom() {
   video.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)';
   canvas = document.createElement('canvas'); canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
   hint = document.createElement('div');
-  hint.style.cssText = 'position:absolute;left:50%;bottom:7%;transform:translateX(-50%);padding:12px 22px;border-radius:16px;background:rgba(85,65,93,.88);border:1px solid rgba(249,213,139,.8);font:700 17px "Open Sans",system-ui,sans-serif;text-align:center;max-width:90vw;transition:opacity .4s';
+  hint.style.cssText = 'position:absolute;left:50%;bottom:7%;transform:translateX(-50%);padding:12px 22px;border-radius:16px;background:rgba(59,38,22,.88);border:1px solid rgba(249,213,139,.8);font:700 17px "Open Sans",system-ui,sans-serif;text-align:center;max-width:90vw;transition:opacity .4s';
   const close = document.createElement('button'); close.type = 'button'; close.textContent = '✕'; close.setAttribute('aria-label', 'Quitter l’AR');
-  close.style.cssText = 'position:absolute;right:20px;top:18px;width:46px;height:46px;border-radius:50%;border:2px solid rgba(249,213,139,.9);background:rgba(40,28,48,.85);color:#F9D58B;font-size:22px;cursor:pointer';
+  close.style.cssText = 'position:absolute;right:20px;top:18px;width:46px;height:46px;border-radius:50%;border:2px solid rgba(249,213,139,.9);background:rgba(30,19,11,.85);color:#F9D58B;font-size:22px;cursor:pointer';
   close.addEventListener('click', stop);
   const title = document.createElement('div'); title.textContent = 'AR · La Grande Mosquée sur ta main';
-  title.style.cssText = 'position:absolute;left:20px;top:22px;padding:8px 16px;border-radius:12px;background:rgba(40,28,48,.78);font:700 15px "Rubik","Open Sans",sans-serif;letter-spacing:.06em';
+  title.style.cssText = 'position:absolute;left:20px;top:22px;padding:8px 16px;border-radius:12px;background:rgba(30,19,11,.78);font:700 15px "Rubik","Open Sans",sans-serif;letter-spacing:.06em';
   root.append(video, canvas, title, hint, close);
   document.body.appendChild(root);
 }

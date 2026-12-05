@@ -84,7 +84,7 @@ function init() {
     '<span><i style="background:#d6be96;border:2px solid #785c3c"></i>Grande Mosquée</span>' +
     '<span><i style="background:#966c4e"></i>Maisons</span><span><i style="background:#4a808e"></i>Fleuve</span>' +
     '<span><i style="background:#f0deba"></i>Routes</span>' +
-    '<span><i style="background:#fff3c9;border:2px solid #3a2a46"></i>Barey So</span>' +
+    '<span><i style="background:#fff3c9;border:2px solid #2c1c10"></i>Barey So</span>' +
     '<span><i style="background:#ffd34d;border-radius:2px;height:5px;vertical-align:2px"></i>Itinéraire</span></div>' +
     '<div class="cm-places"><div class="cm-places-t">Lieux · clic : itinéraire</div><div class="cm-places-l"></div></div>' +
     '<div class="cm-route"><b class="cm-route-name"></b><span class="cm-route-info"></span><button type="button" class="cm-route-x">Effacer</button></div>' +
@@ -461,7 +461,7 @@ function init() {
     if (sel.id && sel.route && sel.route.pts.length > 1) {
       ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       const path = () => { ctx.beginPath(); sel.route.pts.forEach((q, i) => { const [x, y] = toC(q[0], q[1]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); };
-      ctx.strokeStyle = 'rgba(40,28,48,.92)'; ctx.lineWidth = Math.max(5, fl(7), S * (open ? 0.0105 : 0.022)); path(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(30,19,11,.92)'; ctx.lineWidth = Math.max(5, fl(7), S * (open ? 0.0105 : 0.022)); path(); ctx.stroke();
       ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = Math.max(3, fl(4), S * (open ? 0.0062 : 0.013));
       ctx.setLineDash([Math.max(S * 0.02, fl(10)), Math.max(S * 0.012, fl(6))]); ctx.lineDashOffset = -(performance.now() / 40) % 1000; path(); ctx.stroke();
       ctx.restore();
@@ -477,13 +477,13 @@ function init() {
     if (open) {
       const fs = Math.max(Math.round(S * 0.021), fl(12));
       ctx.save(); ctx.font = `700 ${fs}px Rajdhani, sans-serif`; ctx.textAlign = 'center';
-      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(40,28,48,.9)'; ctx.fillStyle = '#ffe9b0';
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,19,11,.9)'; ctx.fillStyle = '#ffe9b0';
       ctx.strokeText('Grande Mosquée', mx, my - rs - S * 0.012); ctx.fillText('Grande Mosquée', mx, my - rs - S * 0.012);
       // échelle : longueur « ronde » qui tient dans ~22 % de la largeur
       const bar = niceBar(hx * 2 * 0.22), barLen = bar / (2 * hx) * W, bx = (cp ? vis.x1 - fl(10) : W - S * 0.04) - barLen, by = cp ? vis.y1 - fl(10) : H - S * 0.045;
-      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(40,28,48,.9)'; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + barLen, by); ctx.stroke();
+      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(30,19,11,.9)'; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + barLen, by); ctx.stroke();
       ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffe9b0'; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + barLen, by); ctx.stroke();
-      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(40,28,48,.9)'; ctx.fillStyle = '#ffe9b0';
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(30,19,11,.9)'; ctx.fillStyle = '#ffe9b0';
       const lbl = bar >= 1000 ? (bar / 1000) + ' km' : bar + ' m';
       ctx.strokeText(lbl, bx + barLen / 2, by - Math.max(S * 0.012, fl(5))); ctx.fillText(lbl, bx + barLen / 2, by - Math.max(S * 0.012, fl(5)));
       ctx.font = `700 ${Math.max(Math.round(S * 0.03), fl(15))}px Rajdhani, sans-serif`;
@@ -500,10 +500,10 @@ function init() {
         const [x, y] = toC(p.e, p.n), on = p.id === sel.id, inside = x > -rr && x < W + rr && y > -rr && y < H + rr;
         if (inside) {
           ctx.save(); ctx.translate(x, y);
-          ctx.fillStyle = on ? '#ffd34d' : '#fff3c9'; ctx.strokeStyle = '#3a2a46'; ctx.lineWidth = Math.max(2, S * 0.004);
+          ctx.fillStyle = on ? '#ffd34d' : '#fff3c9'; ctx.strokeStyle = '#2c1c10'; ctx.lineWidth = Math.max(2, S * 0.004);
           ctx.beginPath(); ctx.arc(0, 0, rr * (on ? 1.25 : 1), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#3a2a46'; ctx.beginPath(); ctx.arc(0, 0, rr * 0.38, 0, Math.PI * 2); ctx.fill();
-          ctx.font = `700 ${fs2}px Rajdhani, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(40,28,48,.92)'; ctx.fillStyle = on ? '#ffe9a0' : '#fff3c9';
+          ctx.fillStyle = '#2c1c10'; ctx.beginPath(); ctx.arc(0, 0, rr * 0.38, 0, Math.PI * 2); ctx.fill();
+          ctx.font = `700 ${fs2}px Rajdhani, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,19,11,.92)'; ctx.fillStyle = on ? '#ffe9a0' : '#fff3c9';
           ctx.strokeText(p.short, 0, rr * 2.3); ctx.fillText(p.short, 0, rr * 2.3);
           ctx.restore();
           hits.push({ id: p.id, x, y, r: Math.max(rr * 1.6, fl(15)) });
@@ -511,9 +511,9 @@ function init() {
         if (on && !inside) {                                       // lieu choisi hors de la vue : flèche au bord
           const k = Math.max(S * 0.022, fl(9)), c0 = edgePt(0, 0), ang = Math.atan2(y - c0[3], x - c0[2]), ep = edgePt(ang, k * 1.8);
           ctx.save(); ctx.translate(ep[0], ep[1]); ctx.rotate(ang);
-          ctx.fillStyle = '#ffd34d'; ctx.strokeStyle = '#3a2a46'; ctx.lineWidth = 3;
+          ctx.fillStyle = '#ffd34d'; ctx.strokeStyle = '#2c1c10'; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.moveTo(k * 1.6, 0); ctx.lineTo(-k, -k * 0.9); ctx.lineTo(-k * 0.4, 0); ctx.lineTo(-k, k * 0.9); ctx.closePath(); ctx.stroke(); ctx.fill();
-          ctx.rotate(-ang); ctx.font = `700 ${fs2}px Rajdhani, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(40,28,48,.92)'; ctx.fillStyle = '#ffe9a0';
+          ctx.rotate(-ang); ctx.font = `700 ${fs2}px Rajdhani, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,19,11,.92)'; ctx.fillStyle = '#ffe9a0';
           const lab = p.short + ' · ' + formatDistance(Math.hypot(p.e - pl.e, p.n - pl.n)); ctx.strokeText(lab, 0, -k * 1.5); ctx.fillText(lab, 0, -k * 1.5);
           ctx.restore();
         }
@@ -525,14 +525,14 @@ function init() {
     if (px > -40 && px < W + 40 && py > -40 && py < H + 40) {
       const a = open ? Math.max(S * 0.02, 10, fl(9)) : Math.max(S * 0.035, 9);
       ctx.save(); ctx.translate(px, py); ctx.rotate(pl.heading);
-      ctx.lineWidth = Math.max(2, S * 0.006); ctx.strokeStyle = '#3a2a46'; ctx.fillStyle = '#f4cf5a';
+      ctx.lineWidth = Math.max(2, S * 0.006); ctx.strokeStyle = '#2c1c10'; ctx.fillStyle = '#f4cf5a';
       ctx.beginPath(); ctx.moveTo(0, -a * 1.15); ctx.lineTo(a * 0.78, a * 0.85); ctx.lineTo(0, a * 0.4); ctx.lineTo(-a * 0.78, a * 0.85); ctx.closePath();
       ctx.stroke(); ctx.fill();
       ctx.restore();
     } else if (open) {                                              // joueur hors vue : repère sur le bord
       const c0 = edgePt(0, 0), ang = Math.atan2(py - c0[3], px - c0[2]), ep = edgePt(ang, Math.max(S * 0.03, fl(14))), q = Math.max(S, fl(300));
       ctx.save(); ctx.translate(ep[0], ep[1]); ctx.rotate(ang + Math.PI / 2);
-      ctx.fillStyle = '#f4cf5a'; ctx.strokeStyle = '#3a2a46'; ctx.lineWidth = 3;
+      ctx.fillStyle = '#f4cf5a'; ctx.strokeStyle = '#2c1c10'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(0, -q * 0.025); ctx.lineTo(q * 0.02, q * 0.015); ctx.lineTo(-q * 0.02, q * 0.015); ctx.closePath(); ctx.stroke(); ctx.fill();
       ctx.restore();
     }

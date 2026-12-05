@@ -194,7 +194,7 @@
   gap: 8px;
   align-items: baseline;
   font-size: .8rem;
-  color: #f0e7ff;
+  color: #fbeed2;
 }
 .ms-brief-obj span{ color: #f9d58b; }
 .ms-brief-obj.bonus{ color: #b9a8e8; }
@@ -319,7 +319,7 @@
   border-radius: 14px;
   background: linear-gradient(180deg, rgba(34,24,44,.9), rgba(14,9,20,.95));
   border: 1.5px solid rgba(249,213,139,.35);
-  color: #f0e7ff;
+  color: #fbeed2;
   cursor: pointer;
   text-align: left;
   transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
@@ -405,7 +405,7 @@
   white-space: nowrap;
   font-size: .72rem;
   letter-spacing: .06em;
-  color: #f0e7ff;
+  color: #fbeed2;
   background: rgba(249,213,139,.12);
   border: 1px solid rgba(249,213,139,.35);
   border-radius: 999px;
@@ -461,7 +461,7 @@
 .ms-m-stat{ width: 1.1em; flex: none; text-align: center; font-size: .85rem; color: #7fe3a5; }
 .ms-m-ico{ flex: none; font-size: 1.05rem; }
 .ms-m-txt{ flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.ms-m-txt b{ font-size: .78rem; font-weight: 700; letter-spacing: .04em; color: #f0e7ff; }
+.ms-m-txt b{ font-size: .78rem; font-weight: 700; letter-spacing: .04em; color: #fbeed2; }
 .ms-m-txt small{
   font-family: 'Lato', system-ui, sans-serif;
   font-size: .66rem;

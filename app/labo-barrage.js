@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { detectQuality } from './device-quality.js?v=8';
+import { detectQuality } from './device-quality.js?v=9';
 
 const M = window.MosqueScene;
 const BASE = 'assets/models/';

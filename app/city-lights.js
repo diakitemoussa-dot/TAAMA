@@ -10,7 +10,7 @@
    Ville v2 uniquement (les positions sont calées sur djenne-ville-leger.glb).
    ========================================================== */
 import * as THREE from 'three';
-import { detectQuality } from './device-quality.js?v=8';
+import { detectQuality } from './device-quality.js?v=9';
 
 const M = window.MosqueScene;
 const LAMPS_URL = 'assets/models/djenne-lampadaires.json?v=4';
@@ -112,7 +112,14 @@ M?.addFrameHook((dt) => {
     if (lastCheck < 0.5 || !M.loaded || !M.newCity) return;        // attend la ville v2
     lastCheck = -999;
     fetch(LAMPS_URL).then((r) => r.json()).then((j) => {
-      lamps = j.lamps || []; if (lamps.length) build(lamps, detectQuality());
+      lamps = j.lamps || [];
+      // pas de lampadaire sur les pistes : attend le tracé des routes (app/road-trace.js), 10 s au plus
+      const RT = window.RoadTrace;
+      const wait = RT && RT.whenReady ? Promise.race([RT.whenReady, new Promise((r) => setTimeout(() => r(false), 10000))]) : Promise.resolve(false);
+      return wait.then((roads) => {
+        if (roads && RT.onRoad) lamps = lamps.filter((p) => !RT.onRoad(p[0], p[2], 0.3));
+        if (lamps.length) build(lamps, detectQuality());
+      });
     }).catch((e) => console.warn('[lampadaires] indisponibles :', e));
     return;
   }

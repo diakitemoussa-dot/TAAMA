@@ -23,7 +23,7 @@ import * as LG from './guide-logic.js?v=63';
    ========================================================== */
 const hasTTS = () => typeof window.speechSynthesis !== 'undefined' && typeof window.SpeechSynthesisUtterance !== 'undefined';
 
-const DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gdSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55415d"/><stop offset=".62" stop-color="#b8664a"/><stop offset="1" stop-color="#e8a04d"/></linearGradient></defs></svg>';
+const DEFS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gdSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2616"/><stop offset=".62" stop-color="#b8664a"/><stop offset="1" stop-color="#e8a04d"/></linearGradient></defs></svg>';
 
 function build() {
   root = document.createElement('div');

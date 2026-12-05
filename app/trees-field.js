@@ -28,26 +28,40 @@ export function extractTrees(scene) {
   const a = new THREE.Vector3();
   scene.traverse((o) => {
     if (!o.isMesh || !/^Arbres?_/i.test(o.name || '') || !o.geometry || !o.geometry.index) return;
-    meshes.push(o);
     const g = o.geometry, ia = g.index.array, pos = g.attributes.position, col = g.attributes.color;
     const nT = ia.length / 3, m = o.matrixWorld;
     const world = (vi, out) => out.set(pos.getX(vi), pos.getY(vi), pos.getZ(vi)).applyMatrix4(m);
-    const tc = col ? col.getX(ia[0]) : 0;               // couleur du tronc : celle du 1er triangle (0,20 ville, 0,35 arbres de la mosquée)
-    const isTrunk = (t) => col && Math.abs(col.getX(ia[t * 3]) - tc) < EPS;
-    for (let t = 0; t + TRUNK_TRIS + CROWN_TRIS <= nT; ) {
-      if (!isTrunk(t)) { t++; continue; }
-      let k = 0; while (k < TRUNK_TRIS && isTrunk(t + k)) k++;
-      if (k !== TRUNK_TRIS || isTrunk(t + TRUNK_TRIS)) { t += Math.max(1, k); continue; }   // pas un arbre de 6 + 12 : ignoré
+    if (!col || nT % (TRUNK_TRIS + CROWN_TRIS) !== 0) return;                       // un arbre = 18 triangles alignés
+    meshes.push(o);                                                               // seuls les maillages relus sont masqués
+    const triCol = (t) => col.getX(ia[t * 3]);
+    // couleur du tronc : celle des suites de 6 triangles, la plus fréquente du maillage (0,20 ville ; 0,49 arbres de la mosquée)
+    const counts = new Map();
+    for (let t = 0; t < nT; t += TRUNK_TRIS + CROWN_TRIS) {
+      for (let k = 0; k + TRUNK_TRIS <= TRUNK_TRIS + CROWN_TRIS; k++) {
+        const c = triCol(t + k); let ok = true;
+        for (let j = 1; j < TRUNK_TRIS; j++) if (Math.abs(triCol(t + k + j) - c) > EPS) { ok = false; break; }
+        if (ok && (k + TRUNK_TRIS >= TRUNK_TRIS + CROWN_TRIS || Math.abs(triCol(t + k + TRUNK_TRIS) - c) > EPS) && (k === 0 || Math.abs(triCol(t + k - 1) - c) > EPS)) { const key = Math.round(c / EPS); counts.set(key, (counts.get(key) || 0) + 1); }
+      }
+    }
+    let best = 0, bestN = 0; for (const [k, n] of counts) if (n > bestN) { best = k; bestN = n; }
+    const tc = best * EPS;
+    for (let u = 0; u < nT; u += TRUNK_TRIS + CROWN_TRIS) {
+      let t0 = -1;
+      for (let k = 0; k + TRUNK_TRIS <= TRUNK_TRIS + CROWN_TRIS && t0 < 0; k++) {
+        let ok = true; for (let j = 0; j < TRUNK_TRIS; j++) if (Math.abs(triCol(u + k + j) - tc) > EPS * 1.5) { ok = false; break; }
+        if (ok) t0 = u + k;
+      }
+      if (t0 < 0) continue;
       let sx = 0, sz = 0, n = 0, yMin = 1e9, yMax = -1e9;
-      for (let i = t * 3; i < (t + TRUNK_TRIS) * 3; i++) { world(ia[i], a); sx += a.x; sz += a.z; n++; if (a.y < yMin) yMin = a.y; if (a.y > yMax) yMax = a.y; }
+      for (let i = t0 * 3; i < (t0 + TRUNK_TRIS) * 3; i++) { world(ia[i], a); sx += a.x; sz += a.z; n++; if (a.y < yMin) yMin = a.y; if (a.y > yMax) yMax = a.y; }
       const x = sx / n, z = sz / n;
       let cTop = -1e9, rad = 0;
-      for (let i = (t + TRUNK_TRIS) * 3; i < (t + TRUNK_TRIS + CROWN_TRIS) * 3; i++) {
-        world(ia[i], a); if (a.y > cTop) cTop = a.y; const d = Math.hypot(a.x - x, a.z - z); if (d > rad) rad = d;
+      for (let t = u; t < u + TRUNK_TRIS + CROWN_TRIS; t++) {
+        if (t >= t0 && t < t0 + TRUNK_TRIS) continue;
+        for (let i = t * 3; i < t * 3 + 3; i++) { world(ia[i], a); if (a.y > cTop) cTop = a.y; const d = Math.hypot(a.x - x, a.z - z); if (d > rad) rad = d; }
       }
       const hTrunk = Math.max(1.5, yMax - yMin), hCrown = Math.max(2.5, cTop - yMax);
       rows.push(x, yMin, z, hTrunk, hCrown, Math.min(6, Math.max(1.8, rad)));
-      t += TRUNK_TRIS + CROWN_TRIS;
     }
   });
   return { data: Float32Array.from(rows), n: rows.length / 6, meshes };
@@ -64,11 +78,22 @@ M?.addFrameHook(() => {
       const { data, n, meshes } = extractTrees(M.scene);
       if (!n) { console.warn('[Arbres] aucun arbre lu dans le modèle : anciens arbres conservés'); return; }
       let level = 'mid'; try { level = (window.Quality && window.Quality.level) || 'mid'; } catch (_) {}
-      field = new TreeField(M.scene, { shadows: level !== 'low' });
-      field.setTrees(data, n);
-      for (const o of meshes) { o.visible = false; o.castShadow = false; }
-      window.TreeFieldInfo = { n, ms: Math.round(performance.now() - t0), shadows: level !== 'low' };
-      console.log(`[Arbres] ${n} arbres (TreeField) à la place des ${meshes.length} maillages du modèle — ${Math.round(performance.now() - t0)} ms`);
+      // pas d'arbre sur les pistes : on attend le tracé des routes (app/road-trace.js), 10 s au plus, puis on filtre
+      const RT = window.RoadTrace;
+      const wait = RT && RT.whenReady ? Promise.race([RT.whenReady, new Promise((r) => setTimeout(() => r(false), 10000))]) : Promise.resolve(false);
+      wait.then((roads) => {
+        let rows = data, count = n;
+        if (roads && RT.onRoad) {
+          const keep = [];
+          for (let i = 0; i < n; i++) if (!RT.onRoad(data[i * 6], data[i * 6 + 2], 0.8)) keep.push(...data.subarray(i * 6, i * 6 + 6));
+          rows = Float32Array.from(keep); count = keep.length / 6;
+        }
+        field = new TreeField(M.scene, { shadows: level !== 'low' });
+        field.setTrees(rows, count);
+        for (const o of meshes) { o.visible = false; o.castShadow = false; }
+        window.TreeFieldInfo = { n: count, retiresDesRoutes: n - count, ms: Math.round(performance.now() - t0), shadows: level !== 'low' };
+        console.log(`[Arbres] ${count} arbres (TreeField), ${n - count} retirés des routes — ${Math.round(performance.now() - t0)} ms`);
+      });
     } catch (e) { console.warn('[Arbres] échec, anciens arbres conservés :', e); done = true; }
     return;
   }

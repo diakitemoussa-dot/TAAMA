@@ -256,6 +256,8 @@ const sndWin   = new Audio('assets/audio/action-sound.mp3');
 const sndBadge = new Audio('assets/audio/transition_sound.mp3');
 sndWin.volume = 0.85;
 sndBadge.volume = 0.7;
+window.GameAudio?.track(sndWin, 'effects');      // ces deux sons ignoraient les réglages d'Options › Audio (volume, « Couper tous les sons »)
+window.GameAudio?.track(sndBadge, 'effects');
 function playSnd(a){ try { a.currentTime = 0; a.play().catch(() => {}); } catch (_) {} }
 
 /* ==========================================================

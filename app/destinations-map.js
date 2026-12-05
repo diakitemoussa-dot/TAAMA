@@ -95,16 +95,16 @@ export function countryAt(countries, lat, lng) {
 /* ---------------- styles de la carte ---------------- */
 
 const STYLE_CSS = `
-.leaflet-container{background:#3f3147;font-family:'Open Sans',system-ui,sans-serif;outline:none}
-.leaflet-container .leaflet-control-scale-line{background:rgba(85,65,93,.85);color:#F8F3EA;border:1px solid rgba(248,243,234,.5);border-top:0;font-size:11px;font-weight:700;padding:1px 8px}
+.leaflet-container{background:#3a2a1a;font-family:'Open Sans',system-ui,sans-serif;outline:none}
+.leaflet-container .leaflet-control-scale-line{background:rgba(59,38,22,.85);color:#F8F3EA;border:1px solid rgba(248,243,234,.5);border-top:0;font-size:11px;font-weight:700;padding:1px 8px}
 .gm-pin{position:relative;width:0;height:0;color:#F8F3EA;cursor:pointer}
 .gm-hit{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%}
 .gm-dot{position:absolute;box-sizing:border-box;border-radius:50%}
-.gm-locked .gm-dot{left:calc(-12px * var(--gm-s,1));top:calc(-12px * var(--gm-s,1));width:calc(24px * var(--gm-s,1));height:calc(24px * var(--gm-s,1));background:#55415D;border:2px solid #F8F3EA;display:flex;align-items:center;justify-content:center}
+.gm-locked .gm-dot{left:calc(-12px * var(--gm-s,1));top:calc(-12px * var(--gm-s,1));width:calc(24px * var(--gm-s,1));height:calc(24px * var(--gm-s,1));background:#3b2616;border:2px solid #F8F3EA;display:flex;align-items:center;justify-content:center}
 .gm-locked .gm-dot svg{width:calc(10px * var(--gm-s,1));height:calc(12px * var(--gm-s,1))}
 .gm-open .gm-dot{left:calc(-13px * var(--gm-s,1));top:calc(-13px * var(--gm-s,1));width:calc(26px * var(--gm-s,1));height:calc(26px * var(--gm-s,1));background:#F9D58B;border:3px solid #F8F3EA;box-shadow:0 0 0 calc(8px * var(--gm-s,1)) rgba(249,213,139,.28),0 0 26px rgba(249,213,139,.75)}
-.gm-unknown .gm-dot{left:calc(-12px * var(--gm-s,1));top:calc(-12px * var(--gm-s,1));width:calc(24px * var(--gm-s,1));height:calc(24px * var(--gm-s,1));background:#55415D;border:2px dashed rgba(248,243,234,.85);font:700 calc(14px * var(--gm-s,1))/calc(20px * var(--gm-s,1)) 'Open Sans',sans-serif;text-align:center}
-.gm-label{position:absolute;white-space:nowrap;line-height:1.15;text-shadow:0 1px 6px rgba(40,26,46,.95),0 0 3px rgba(40,26,46,.9)}
+.gm-unknown .gm-dot{left:calc(-12px * var(--gm-s,1));top:calc(-12px * var(--gm-s,1));width:calc(24px * var(--gm-s,1));height:calc(24px * var(--gm-s,1));background:#3b2616;border:2px dashed rgba(248,243,234,.85);font:700 calc(14px * var(--gm-s,1))/calc(20px * var(--gm-s,1)) 'Open Sans',sans-serif;text-align:center}
+.gm-label{position:absolute;white-space:nowrap;line-height:1.15;text-shadow:0 1px 6px rgba(30,19,11,.95),0 0 3px rgba(30,19,11,.9)}
 .gm-r .gm-label{left:calc(19px * var(--gm-s,1));top:calc(-19px * var(--gm-s,1))}
 .gm-l .gm-label{right:calc(19px * var(--gm-s,1));top:calc(-19px * var(--gm-s,1));text-align:right}
 .gm-b .gm-label{left:-90px;width:180px;top:calc(22px * var(--gm-s,1));text-align:center}
@@ -121,7 +121,7 @@ const STYLE_CSS = `
 .gm-country.gm-sea span{font-style:italic;font-weight:600;letter-spacing:0;font-size:calc(13px * var(--ts,1) * var(--gm-s,1));color:rgba(248,243,234,.75)}
 .gm-hide-labels .gm-country{display:none}
 .gu-focus{outline:3px solid #F8F3EA!important;outline-offset:4px!important;border-radius:50%}
-.gm-credit{position:absolute;right:10px;bottom:8px;z-index:900;padding:3px 10px;border-radius:8px;background:rgba(85,65,93,.85);color:#F8F3EA;font-size:11px;font-weight:600;pointer-events:none;display:none}
+.gm-credit{position:absolute;right:10px;bottom:8px;z-index:900;padding:3px 10px;border-radius:8px;background:rgba(59,38,22,.85);color:#F8F3EA;font-size:11px;font-weight:600;pointer-events:none;display:none}
 .gm-sat .gm-credit{display:block}
 `;
 
@@ -176,7 +176,7 @@ export async function createDestinationsMap(container, opts) {
   const countries = L.geoJSON(data.countries, { interactive: false, style: (f) => countryStyle(f, false) }).addTo(map);
   const rivers = L.geoJSON(data.rivers, {
     interactive: false,
-    style: (f) => ({ color: '#C3A5C7', weight: f.properties.name === 'Niger' ? 3 : 1.6, opacity: f.properties.name === 'Niger' ? 0.9 : 0.6, lineCap: 'round' }),
+    style: (f) => ({ color: '#d9bf9a', weight: f.properties.name === 'Niger' ? 3 : 1.6, opacity: f.properties.name === 'Niger' ? 0.9 : 0.6, lineCap: 'round' }),
   }).addTo(map);
 
   /* ----- pistes en pointillés dorés depuis Djenné ----- */

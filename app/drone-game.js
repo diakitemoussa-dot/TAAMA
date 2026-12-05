@@ -4,7 +4,7 @@
    ========================================================== */
 import * as THREE from 'three';
 import { toggleHologram, setHologram } from './hologram.js?v=4';
-import { mediaUrl, currentBytesPlan } from './device-quality.js?v=8';
+import { mediaUrl, currentBytesPlan } from './device-quality.js?v=9';
 import { t as _t } from './i18n.js?v=3';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
@@ -477,10 +477,18 @@ function isLandscape(){
   return window.matchMedia('(orientation: landscape)').matches;
 }
 
+/* Marque un changement de plein écran provoqué par le jeu (et non par le joueur) : game-ui.js l'ignore pour ne pas modifier le réglage enregistré. */
+function markGameFullscreen(){
+  window.__dgFullscreen = true;
+  clearTimeout(markGameFullscreen.t);
+  markGameFullscreen.t = setTimeout(() => { window.__dgFullscreen = false; }, 1200);
+}
+
 async function goLandscape(){
   // Plein écran IMMERSIF : cache la barre de navigation du navigateur.
   // navigationUI:'hide' = indice explicite ; préfixes pour anciens Safari/Chrome.
   const el = document.documentElement;
+  markGameFullscreen();                                   // ce plein écran vient du mode drone : il ne doit pas modifier la préférence « Plein écran » des options
   try {
     if (el.requestFullscreen)            await el.requestFullscreen({ navigationUI: 'hide' });
     else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();   // Safari / vieux Chrome
@@ -770,8 +778,12 @@ function exit(opts){
 
   try { screen.orientation.unlock(); } catch(_){}
   try {
-    if (document.exitFullscreen && document.fullscreenElement) document.exitFullscreen();
-    else if (document.webkitExitFullscreen && document.webkitFullscreenElement) document.webkitExitFullscreen();
+    // le joueur avait choisi « Plein écran » dans les options : on le garde en quittant le mode drone ; sinon on rend la fenêtre normale
+    if (!(window.GameSettings && window.GameSettings.fullscreen)) {
+      markGameFullscreen();
+      if (document.exitFullscreen && document.fullscreenElement) document.exitFullscreen();
+      else if (document.webkitExitFullscreen && document.webkitFullscreenElement) document.webkitExitFullscreen();
+    }
   } catch(_){}
 
   if (toSanctuary){
@@ -1718,7 +1730,7 @@ function inspectionEnter(){
       '<span style="color:#F9D58B;margin-right:8px">◎</span><span data-t></span>');
     _inspTakeUi = _inspEl('dgTakePrompt',
       'position:fixed;left:50%;top:34%;transform:translateX(-50%);z-index:70;padding:10px 22px;border-radius:16px;cursor:pointer;' +
-      'background:rgba(85,65,93,.92);border:2px solid #F9D58B;color:#F8F3EA;font:700 16px "Open Sans",system-ui,sans-serif;box-shadow:0 0 18px rgba(249,213,139,.45)',
+      'background:rgba(59,38,22,.92);border:2px solid #F9D58B;color:#F8F3EA;font:700 16px "Open Sans",system-ui,sans-serif;box-shadow:0 0 18px rgba(249,213,139,.45)',
       '<span style="color:#F9D58B;margin-right:10px">E / ▲</span><span data-t></span>');
     _inspTakeUi.addEventListener('click', () => { if (_insp.pickup) inspectionPickup(); });
     window.addEventListener('keydown', (e) => {

@@ -26,7 +26,7 @@
    ========================================================== */
 
 import { fillName } from './player-profile.js?v=2';
-import { mediaUrl } from './device-quality.js?v=8';
+import { mediaUrl } from './device-quality.js?v=9';
 import { t, translateTree } from './i18n.js?v=3';
 import { BOOKS } from './bibliotheque-textes.js?v=2';
 import { EXPLICATIONS } from './phrases-tapama.js?v=3';
@@ -382,7 +382,7 @@ function sceneSVG() {
   const pots = [0, 1, 2, 3, 4, 5, 6].map((i) =>
     `<g transform="translate(${96 + i * 62} 482)"><path d="M-22 0 Q-26 -26 0 -34 Q26 -26 22 0 Z" fill="#b5593a"/><path d="M-22 0 Q-26 -26 0 -34 Q26 -26 22 0 Z" fill="url(#potShade)"/><ellipse cx="0" cy="-34" rx="9" ry="3" fill="#4a2616"/></g>`).join('');
   const books = [0, 1, 2, 3, 4].map((i) =>
-    `<rect x="${480 + i * 16}" y="${448 - (i % 2) * 6}" width="13" height="${40 + (i % 2) * 6}" rx="2" fill="${['#2d6a8f', '#c9a24b', '#8f3d2d', '#3d7a4c', '#55415d'][i]}"/>`).join('');
+    `<rect x="${480 + i * 16}" y="${448 - (i % 2) * 6}" width="13" height="${40 + (i % 2) * 6}" rx="2" fill="${['#2d6a8f', '#c9a24b', '#8f3d2d', '#3d7a4c', '#3b2616'][i]}"/>`).join('');
   // silhouette de la Grande Mosquée : tracée d'après le modèle 3D du jeu (façade à trois tours, vue de face, projection orthographique), 180 points
   const mosque = `
     <g transform="translate(206 330)">
@@ -1334,6 +1334,7 @@ function playReelVideo() {
     const v = document.createElement('video');
     v.src = reelBlob || CREPISSAGE_REEL; v.playsInline = true; v.preload = 'auto'; v.controls = false;
     v.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000';
+    window.GameAudio?.track(v, 'master');          // la vidéo suit le volume général et « Couper tous les sons » (Options › Audio)
     ov.appendChild(v); document.body.appendChild(ov);
     let finished = false;
     const end = () => {

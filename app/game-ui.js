@@ -24,7 +24,7 @@
 import { SCREENS } from './game-screens.js?v=14';
 import { applyTaamaLogo } from './taama-logo.js?v=3';
 import * as G from './game-save.js?v=4';
-import { detectQuality } from './device-quality.js?v=8';
+import { detectQuality } from './device-quality.js?v=9';
 import { CINE, cinematicUrl, preloadCinematic, introPre } from './intro-video.js?v=1';
 import { blackTransition, isMenuScreen, BLACK_MS } from './screen-fx.js?v=2';
 import * as P from './player-profile.js?v=2';
@@ -45,6 +45,7 @@ const VIDEO_WAIT_MS = 20000;            // la maquette est prête mais la vidéo
 const VIDEO_PCT_SHARE = 0.1;            // part de la barre de chargement réservée à la vidéo d'intro (le reste : la maquette 3D)
 const PLAYCLOCK_MS = 15000;
 const QUALITY_KEY = 'taama.quality';
+const BOOT_QUALITY = detectQuality();     // palier avec lequel la page a démarré : le détail des tuiles, les lumières et la taille des ombres ne changent qu'au redémarrage
 const INTRO_KEY = 'taama.seenIntro';
 
 /* ---------------- Stockage ---------------- */
@@ -144,6 +145,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid #F8F3EA;outline-
 .sw.off{background:rgba(248,243,234,.3)}
 .sw.off i{right:auto;left:4px;background:#F8F3EA}
 .seg span,.trk,.q,.lang{cursor:pointer}
+.trk{touch-action:none}
 `;
 
 /* ==========================================================
@@ -562,7 +564,11 @@ function initControls(root) {
   });
   $$(root, '.sw').forEach((sw) => {
     const label = norm(sw.parentElement.firstElementChild.textContent);
-    if (SWITCH_KEYS[label]) { sw.dataset.key = SWITCH_KEYS[label]; sw.classList.toggle('off', !settings[sw.dataset.key]); }
+    if (SWITCH_KEYS[label]) {
+      sw.dataset.key = SWITCH_KEYS[label];
+      const state = sw.dataset.key === 'fullscreen' ? !!fsElement() : settings[sw.dataset.key];   // plein écran : l'état réel, pas la valeur enregistrée
+      sw.classList.toggle('off', !state);
+    }
     else if (NG_KEYS[label]) { sw.dataset.ng = NG_KEYS[label]; sw.classList.toggle('off', !ng[sw.dataset.ng]); }
     else return;
     sw.tabIndex = 0;
@@ -600,6 +606,35 @@ function setSetting(key, value) {
 
 /* ---------- Application des réglages au jeu ---------- */
 
+/* Plein écran : l'état RÉEL de la page prime sur la valeur enregistrée (le navigateur refuse d'entrer en plein écran sans geste du joueur). */
+const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+function paintFullscreenSwitch() {
+  const sw = current && current.root.querySelector('.sw[data-key="fullscreen"]');
+  if (!sw) return;
+  const on = !!fsElement();
+  sw.classList.toggle('off', !on); sw.setAttribute('aria-checked', String(on));
+}
+function enterFullscreen() {
+  if (fsElement()) return;
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req) {                                   // iPhone / Safari : pas de plein écran web → on le dit, et le réglage revient sur « off »
+    settings = { ...settings, fullscreen: false }; persistSettings(); paintFullscreenSwitch();
+    toast('Plein écran indisponible sur cet appareil. Sur iPhone : Partager › Sur l’écran d’accueil, puis ouvre le jeu depuis l’icône.');
+    return;
+  }
+  try {
+    const p = req.call(el);
+    if (p && p.catch) p.catch(() => { paintFullscreenSwitch(); });
+  } catch (_) { paintFullscreenSwitch(); }
+}
+function exitFullscreen() {
+  try {
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else if (document.webkitFullscreenElement) document.webkitExitFullscreen?.();
+  } catch (_) {}
+}
+
 let fpsRaf = 0;
 function fpsLoop(t0 = performance.now(), n = 0) {
   fpsRaf = requestAnimationFrame(() => {
@@ -631,10 +666,7 @@ function applyOne(key) {
     case 'timeSpeed': window.DayCycle?.setSpeed?.(settings.timeSpeed); break;
     case 'showClock': window.DayCycle?.setClockVisible?.(settings.showClock); break;
     case 'fullscreen':
-      try {
-        if (settings.fullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen?.();
-        else if (!settings.fullscreen && document.fullscreenElement) document.exitFullscreen?.();
-      } catch (_) {}
+      if (settings.fullscreen) enterFullscreen(); else exitFullscreen();
       break;
     case 'showFps':
       fpsEl.hidden = !settings.showFps;
@@ -656,11 +688,26 @@ function applyOne(key) {
         const preset = window.MosqueScene?.applyQuality?.(detectQuality());
         if (preset) window.MosqueScene?.setShadows?.(settings.shadows && preset.shadows);
       }
-      toast('Qualité enregistrée : elle s’appliquera au prochain lancement du jeu.');
+      toast('Qualité appliquée : la résolution et les ombres changent tout de suite.');
       break;
     default: break;
   }
   window.dispatchEvent(new CustomEvent('settings:changed', { detail: { key, value: settings[key], settings } }));
+}
+
+/** Le palier de qualité a changé par rapport au démarrage : le redémarrage applique tout (la progression est sauvegardée). Hors partie : automatique ; en partie : on demande. */
+function maybeRestartForQuality() {
+  if (detectQuality() === BOOT_QUALITY) return;
+  if (inGame) {
+    const en = settings.lang === 'en';
+    const ok = window.confirm(en ? 'To apply this quality, the game needs to restart. Your progress is saved. Restart now?'
+                                 : 'Pour appliquer cette qualité, le jeu doit redémarrer. Ta progression est sauvegardée. Redémarrer maintenant ?');
+    if (!ok) return;
+    location.reload();
+    return;
+  }
+  toast('Le jeu redémarre pour appliquer la qualité choisie…');
+  setTimeout(() => location.reload(), 1400);
 }
 
 function applyAll() {
@@ -691,18 +738,46 @@ function testSound() {
   // un bip muet n'aide personne : on dit pourquoi (son coupé ou volume à 0 dans les réglages)
   if (settings.muteAll) { try { window.GamepadKit?.toast?.('Le son est coupé : décoche « Couper tous les sons »'); } catch (_) {} return; }
   if (!(settings.volume > 0)) { try { window.GamepadKit?.toast?.('Le volume général est à 0 : monte le curseur Volume'); } catch (_) {} return; }
+  // Test complet : un extrait de chaque catégorie, dans l'ordre, chacun avec SON curseur (effets, musique, ambiance, drone) : on entend vraiment les réglages.
+  const seq = ['effects', 'music', 'ambience', 'drone'];
+  const tok = ++previewTok; let i = 0;
+  const next = () => {
+    if (tok !== previewTok || i >= seq.length) return;
+    const cat = seq[i++];
+    if (!(settings[cat] > 0)) { next(); return; }
+    toast(`Test du son : ${PREVIEW[cat].label}`);
+    setTimeout(next, playPreview(cat) + 250);
+  };
+  next();
+}
+
+/* Extraits d'écoute : ils passent par GameAudio comme les vrais sons, donc ils suivent exactement les curseurs d'Options › Audio. */
+const PREVIEW = {
+  effects:  { label: 'Effets',   play: () => window.Sfx?.play('menu-enter'), ms: 800 },
+  music:    { label: 'Musique',  src: 'assets/audio/model-sound.mp3',   ms: 1800 },
+  ambience: { label: 'Ambiance', src: 'assets/audio/model_wind.mp3',    ms: 1800 },
+  drone:    { label: 'Drone',    src: 'assets/audio/scanner_sound.mp3', ms: 1500 },
+};
+let previewTok = 0, previewAudio = null;
+function playPreview(cat) {
+  const p = PREVIEW[cat]; if (!p) return 0;
+  if (p.play) { try { p.play(); } catch (_) {} return p.ms; }
   try {
-    const ac = new (window.AudioContext || window.webkitAudioContext)();
-    if (ac.state === 'suspended') ac.resume();
-    const o = ac.createOscillator(); const g = ac.createGain();
-    o.type = 'sine'; o.frequency.value = 660;
-    const vol = settings.muteAll ? 0 : (settings.volume / 100) * 0.25;
-    g.gain.setValueAtTime(vol, ac.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.5);
-    o.connect(g); g.connect(ac.destination);
-    o.start(); o.stop(ac.currentTime + 0.5);
-    setTimeout(() => ac.close(), 700);
+    if (previewAudio) previewAudio.pause();
+    const a = new Audio(p.src); a.volume = 0.6;
+    window.GameAudio?.track(a, cat);
+    a.play().catch(() => {});
+    previewAudio = a;
+    setTimeout(() => { try { a.pause(); } catch (_) {} if (previewAudio === a) previewAudio = null; }, p.ms);
   } catch (_) {}
+  return p.ms;
+}
+/** Relâcher un curseur de volume : on entend un extrait de la catégorie réglée. */
+function previewCategory(key) {
+  const cat = key === 'volume' ? 'effects' : key;
+  if (!PREVIEW[cat] || settings.muteAll || !(settings.volume > 0) || !(settings[cat] > 0)) return;
+  previewTok++;                                     // un test complet en cours est interrompu
+  playPreview(cat);
 }
 
 /* ==========================================================
@@ -712,7 +787,13 @@ function testSound() {
 function act(name) {
   if (!name) return;
   track('action', { name, ecran: current ? current.id : null });
-  if (name.startsWith('options:')) return show('options-' + name.slice(8), { push: true });
+  if (name.startsWith('options:')) {
+    const id = 'options-' + name.slice(8);
+    // D'un onglet des options à un autre : l'onglet REMPLACE l'écran courant (pas d'empilement ni d'écran noir de 2 s). Sans cela,
+    // « Retour » ramenait à l'onglet précédent (Audio…) au lieu de quitter les options, et chaque onglet imposait un écran noir.
+    if (current && current.id.startsWith('options-')) { if (current.id !== id && !transitioning) showNow(id, { push: false, silent: true }); return; }
+    return show(id, { push: true });
+  }
   if (name.startsWith('lang:')) return setLang(name.slice(5));
   switch (name) {
     case 'start': return startLoading();
@@ -1273,7 +1354,7 @@ function setupScreen(scr) {
     const seg = t.closest('.seg[tabindex]');
     if (seg) { const span = t.closest('.seg span'); if (span) pickSeg(seg, span); return; }
     const q = t.closest('.q[data-q]');
-    if (q) { setSetting('quality', q.dataset.q); paintQuality(root); return; }
+    if (q) { setSetting('quality', q.dataset.q); paintQuality(root); maybeRestartForQuality(); return; }
     const lang = t.closest('.lang[data-lang]');
     if (lang) { setSetting('lang', lang.dataset.lang); paintLangCards(root); return; }
     const conf = t.closest('[data-confirm]');
@@ -1298,9 +1379,13 @@ function setupScreen(scr) {
         setSlider(trk, ((ev.clientX - r.left) / r.width) * 100);
       };
       move(e);
-      const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+      const up = () => {
+        window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+        previewCategory(trk.dataset.key);                 // on entend le niveau réglé quand on relâche le curseur
+      };
       window.addEventListener('pointermove', move);
       window.addEventListener('pointerup', up);
+      window.addEventListener('pointercancel', up);       // tactile : le navigateur peut annuler le geste, le curseur ne doit pas rester « collé »
     });
   });
 
@@ -1351,6 +1436,11 @@ function setupScreen(scr) {
    Menu principal (avant Crédits) · Pause (après le journal) · Options › Commandes (sous « Personnaliser… »). */
 const GUIDE_BTN = { main: ['credits', 'before'], pause: ['journal', 'after'], 'options-commandes': ['touch-settings', 'after'] };
 EN['Comment jouer ?'] = EN['Comment jouer ?'] || 'How to play?';
+EN['Qualité appliquée : la résolution et les ombres changent tout de suite.'] = 'Quality applied: resolution and shadows change right away.';
+EN['Le jeu redémarre pour appliquer la qualité choisie…'] = 'The game is restarting to apply the chosen quality…';
+EN['Plein écran indisponible sur cet appareil. Sur iPhone : Partager › Sur l’écran d’accueil, puis ouvre le jeu depuis l’icône.'] = 'Fullscreen is not available on this device. On iPhone: Share › Add to Home Screen, then open the game from the icon.';
+EN['Test du son : Effets'] = 'Sound test: Effects'; EN['Test du son : Musique'] = 'Sound test: Music';
+EN['Test du son : Ambiance'] = 'Sound test: Ambience'; EN['Test du son : Drone'] = 'Sound test: Drone';
 function injectGuideButton(root, id) {
   const spec = GUIDE_BTN[id];
   const src = spec && $(root, `[data-act="${spec[0]}"]`);
@@ -1482,7 +1572,7 @@ function setupMap(root, scr) {
   if (ch1Done) {
     const banner = document.createElement('div');
     banner.setAttribute('role', 'status');
-    banner.style.cssText = 'padding:14px 16px;border-radius:16px;background:#F9D58B;color:#55415D;font-size:calc(15px * var(--ts,1));line-height:1.4;font-weight:600;margin-bottom:14px';
+    banner.style.cssText = 'padding:14px 16px;border-radius:16px;background:#F9D58B;color:#3b2616;font-size:calc(15px * var(--ts,1));line-height:1.4;font-weight:600;margin-bottom:14px';
     banner.innerHTML = '<b style="display:block;font-size:calc(19px * var(--ts,1));margin-bottom:2px">Chapitre 1 terminé, bravo !</b>Tu as retrouvé les deux dispositifs de Djenné. Le chapitre 2, à Bandiagara, arrive bientôt.';
     queueMicrotask(() => aside.prepend(banner));   // après la lecture de la structure du panneau (aside.children[0] = en-tête)
     if (secondary) {                                 // « Revoir la cinématique » n'a plus de sens ici : on propose le menu principal
@@ -1547,7 +1637,7 @@ function setupMap(root, scr) {
     b.type = 'button';
     if (content.startsWith('<')) b.innerHTML = content; else b.textContent = content;
     b.setAttribute('aria-label', aria);
-    b.style.cssText = 'width:44px;height:44px;border-radius:14px;border:1px solid rgba(248,243,234,.6);background:rgba(85,65,93,.92);color:#F8F3EA;font:700 22px/1 "Open Sans",sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center';
+    b.style.cssText = 'width:44px;height:44px;border-radius:14px;border:1px solid rgba(248,243,234,.6);background:rgba(59,38,22,.92);color:#F8F3EA;font:700 22px/1 "Open Sans",sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center';
     b.addEventListener('click', (ev) => { ev.stopPropagation(); fn(b); });
     return b;
   };
@@ -1560,8 +1650,8 @@ function setupMap(root, scr) {
       if (!geo) return;
       const on = geo.toggleSatellite();
       b.setAttribute('aria-pressed', String(on));
-      b.style.background = on ? '#F9D58B' : 'rgba(85,65,93,.92)';
-      b.style.color = on ? '#55415D' : '#F8F3EA';
+      b.style.background = on ? '#F9D58B' : 'rgba(59,38,22,.92)';
+      b.style.color = on ? '#3b2616' : '#F8F3EA';
     }),
   );
   Array.from(root.children).find((n) => n.tagName === 'DIV').appendChild(zoomBar);
@@ -1750,14 +1840,21 @@ function boot() {
   if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
   if (window.ResizeObserver) new ResizeObserver(fit).observe(host);
   fit();
-  document.addEventListener('fullscreenchange', () => {
-    const on = !!document.fullscreenElement;
-    if (on === settings.fullscreen) return;
-    settings = { ...settings, fullscreen: on };
-    persistSettings();
-    const sw = current && current.root.querySelector('.sw[data-key="fullscreen"]');
-    if (sw) { sw.classList.toggle('off', !on); sw.setAttribute('aria-checked', String(on)); }
-  });
+  const onFsChange = () => {
+    if (window.__dgFullscreen) { paintFullscreenSwitch(); return; }   // plein écran du mode drone : la préférence du joueur ne change pas
+    const on = !!fsElement();
+    if (on !== settings.fullscreen) { settings = { ...settings, fullscreen: on }; persistSettings(); }
+    paintFullscreenSwitch();
+  };
+  document.addEventListener('fullscreenchange', onFsChange);
+  document.addEventListener('webkitfullscreenchange', onFsChange);
+  // Préférence « Plein écran » enregistrée : le navigateur n'accepte d'y entrer qu'après un geste du joueur → au premier clic / à la première touche
+  const honorFullscreen = (e) => {
+    if (e.type === 'keydown' && e.key === 'Escape') return;
+    ['click', 'keydown'].forEach((t) => window.removeEventListener(t, honorFullscreen, true));
+    if (settings.fullscreen && !fsElement()) enterFullscreen();
+  };
+  ['click', 'keydown'].forEach((t) => window.addEventListener(t, honorFullscreen, true));
   I18n.setLang(settings.lang);
   if (settings.lang === 'en') { I18n.observeDocument(); I18n.applyToDocument(); }
   applyAll();

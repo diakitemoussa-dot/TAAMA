@@ -68,7 +68,7 @@ const SCENES = {
     hero(48, 94, 1.25) + '<path class="gd-shot" d="M74 56L146 56" stroke="#f9d58b" stroke-width="5" stroke-linecap="round"/>'),
   pause: () => base('<g transform="translate(120 66)"><g class="gd-bounce"><rect x="-34" y="-34" width="68" height="68" rx="16" fill="#3a281e" stroke="#f9d58b" stroke-width="4"/><rect x="-15" y="-16" width="10" height="32" rx="3" fill="#f9d58b"/><rect x="5" y="-16" width="10" height="32" rx="3" fill="#f9d58b"/></g></g>' + '<g fill="#f8f3ea" font-family="Rubik,sans-serif" font-weight="800" font-size="18" class="gd-zz"><text x="170" y="40">z</text><text x="184" y="26" font-size="24">z</text></g>', SKY),
   help: () => base('<g transform="translate(70 66)"><clipPath id="gdTc"><circle r="38"/></clipPath><circle r="40" fill="#f9d58b"/><image href="assets/images/tapama/tapama-souriante.webp" x="-38" y="-38" width="76" height="76" clip-path="url(#gdTc)" preserveAspectRatio="xMidYMid slice"/></g>' +
-    '<g class="gd-bounce"><rect x="116" y="30" width="108" height="64" rx="16" fill="#f8f3ea"/><path d="M116 62l-14 8 16 4z" fill="#f8f3ea"/><g style="color:#55415D">' + mini('help', 150, 36, 40) + '</g><path d="M162 80h50" stroke="#a8703f" stroke-width="4" stroke-linecap="round" opacity="0"/></g>', SKY),
+    '<g class="gd-bounce"><rect x="116" y="30" width="108" height="64" rx="16" fill="#f8f3ea"/><path d="M116 62l-14 8 16 4z" fill="#f8f3ea"/><g style="color:#3b2616">' + mini('help', 150, 36, 40) + '</g><path d="M162 80h50" stroke="#a8703f" stroke-width="4" stroke-linecap="round" opacity="0"/></g>', SKY),
 };
 export const scene = (id) => (SCENES[id] || SCENES.move)();
 
@@ -77,7 +77,7 @@ export const scene = (id) => (SCENES[id] || SCENES.move)();
 const cap = (k, i, extra = '') => `<kbd class="gd-cap hit${/^.{3,}$/.test(k) ? ' gd-wide' : ''}${extra}" style="--i:${i}">${k}</kbd>`;
 const MOUSE = (m, help) => `<svg class="gd-mouse m-${m}" viewBox="0 0 90 120" aria-hidden="true"><g class="mv"><rect x="14" y="6" width="62" height="108" rx="31" fill="#f8f3ea" stroke="#3a281e" stroke-width="3"/>` +
   '<path class="mb l" d="M45 6h-0.5A31 31 0 0014 37v14h31z" fill="#e8dcc6"/><path class="mb r" d="M45 6A31 31 0 0176 37v14H45z" fill="#e8dcc6"/><path d="M14 51h62M45 6v45" stroke="#3a281e" stroke-width="3" fill="none"/><rect x="40" y="20" width="10" height="18" rx="5" fill="#3a281e"/></g>' +
-  (help ? '<g class="gd-helpdot"><circle cx="78" cy="14" r="13" fill="#f9d58b"/><text x="78" y="20" text-anchor="middle" font-family="Rubik,sans-serif" font-weight="800" font-size="18" fill="#55415D">?</text></g>' : '') + '</svg>';
+  (help ? '<g class="gd-helpdot"><circle cx="78" cy="14" r="13" fill="#f9d58b"/><text x="78" y="20" text-anchor="middle" font-family="Rubik,sans-serif" font-weight="800" font-size="18" fill="#3b2616">?</text></g>' : '') + '</svg>';
 
 function kbdDevice(g) {
   let h = '';

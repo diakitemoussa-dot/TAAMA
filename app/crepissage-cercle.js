@@ -60,6 +60,7 @@ function makeVideo() {
   const v = document.createElement('video');
   v.src = preBlob || VIDEO; v.playsInline = true; v.preload = 'auto'; v.controls = false;
   try { v.load(); } catch (_) {}
+  window.GameAudio?.track(v, 'master');           // la vidéo suit le volume général et « Couper tous les sons » (Options › Audio)
   return v;
 }
 
