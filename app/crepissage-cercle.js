@@ -103,6 +103,7 @@ setInterval(() => {
   if (!sm || !sm.isActive || !sm.isActive()) return;
   startPreload();
   if (!node) spawn();
+  if (!window.Crepissage?.active) window.Crepissage?.previewCracks?.(WALL_TARGET);   // les fissures du mur à crépir sont visibles dès que la mission est en cours
   const pp = sm.playerPosition && sm.playerPosition(); if (!pp || playing) return;
   const c = node && node.position ? node.position : POS;
   const d = Math.hypot(pp.x - c.x, pp.z - c.z), near = d < POS.r && Math.abs(pp.y - 1.7 - c.y) < 2.5;
@@ -141,6 +142,7 @@ function planPossible(sm) {
 }
 setInterval(() => {
   const sm = window.SanctuaryMode, pp = planPossible(sm); if (!pp) return;
+  window.Crepissage?.previewCracks?.(WALL_TARGET);               // fissures bien visibles quand la caméra se pose sur le mur
   const ok = sm.showDeviceIntro({ title: 'Espace à crépir', target: pp.clone().set(WALL_TARGET.x, WALL_TARGET.y, WALL_TARGET.z) });
   if (ok) { vueFaite = true; attendre(''); } else attendre('le plan a été refusé par la caméra (personnage pas encore prêt ?)');
 }, 500);

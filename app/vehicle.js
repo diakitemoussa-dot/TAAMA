@@ -253,9 +253,9 @@ function load() {
     const N = 72, geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
     const c = document.createElement('canvas'); c.width = c.height = 32; const cx = c.getContext('2d');
-    const gr = cx.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(190,150,100,.55)'); gr.addColorStop(1, 'rgba(190,150,100,0)');
+    const gr = cx.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(226,198,150,.85)'); gr.addColorStop(1, 'rgba(226,198,150,0)');   // sable clair : se voit sur la piste ocre
     cx.fillStyle = gr; cx.fillRect(0, 0, 32, 32);
-    const mat = new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), size: 2.2, transparent: true, depthWrite: false, opacity: 0.8, sizeAttenuation: true });
+    const mat = new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), size: 3.2, transparent: true, depthWrite: false, opacity: 0.8, sizeAttenuation: true });
     const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.raycast = () => {}; M.scene.add(pts);
     car.dust = { pts, N, life: new Float32Array(N).fill(0), vel: Array.from({ length: N }, () => new THREE.Vector3()), i: 0, acc: 0 };
     S.frontTries = 40; placeInFront(); loadClips();
@@ -921,7 +921,7 @@ function drive(dt) {
   dash.update(dt, { speed: S.speed, steer: S.steer, hazard: S.hazard, beams: beamsWanted(), drowned: !!S.drowned, wet: !!S.wet, phase: _blinkPhase,
     heading: Math.PI / 2 - S.yaw, guide: window.CityMap && window.CityMap.guide });
   // poussière seulement sur la terre (sol de la ville) : pas sur le pont, le gazon ni le béton
-  const onDirt = (() => { const cols = envColliders(); if (!cols || !cols.length) return false; rc.set(_v.set(pos.x, pos.y + 3.0, pos.z), DOWN); rc.near = 0; rc.far = 12; const h = rc.intersectObjects(cols, false); return !!h.length && /^Sol_/.test(h[0].object.name || ''); })();
+  const onDirt = (() => { const cols = envColliders(); if (!cols || !cols.length) return false; rc.set(_v.set(pos.x, pos.y + 3.0, pos.z), DOWN); rc.near = 0; rc.far = 12; const h = rc.intersectObjects(cols, false); const sol = !!h.length && /^Sol_/.test(h[0].object.name || ''); return sol || (!!h.length && !!(window.RoadTrace && window.RoadTrace.onRoad && window.RoadTrace.onRoad(pos.x, pos.z, 0.5))); })();   // terre du sol OU piste tracée (la piste est posée sur le sol : le rayon peut toucher autre chose que Sol_)
   dustTick(dt, !wet && onDirt && Math.abs(S.speed) > 1.5 ? Math.min(1, (Math.abs(S.speed) - 1.5) / 7) : 0);   // dans l'eau : gerbes à la place de la poussière
   if (wet) WFX.vehicleFx(dt, { x: pos.x, z: pos.z, yaw: S.yaw, speed: S.speed, surface: wsurf, depth: wdepth });
   engineUpdate(!drowned);
@@ -1089,6 +1089,8 @@ window.Vehicle = {
   get speed() { return S.speed; },
   get yaw() { return S.yaw; },
   park(x, z, yaw, yHint) { place(x, z, yaw, true, yHint); },
+  /** Reprise de partie (app/resume-state.js) : remet la voiture là où le joueur l'avait laissée et ANNULE le replacement automatique devant la mosquée (frontTries), sinon elle y retournerait. */
+  restore(x, z, yaw, yHint) { if (!car.loaded) return false; S.frontTries = 0; if (S.st !== ST.PARKED) reset(); place(x, z, yaw, true, yHint); return true; },
   parkNear(cx, cz, yRef, fb) { const f = freeSpotNear(cx, cz, yRef) || fb; if (f) place(f.x, f.z, f.yaw, true, yRef); return !!f; },     // gare la voiture sur une place libre près de (cx, cz) ; fb = emplacement de secours
   enter() { if (car.loaded && S.st === ST.PARKED) startEnter(); },
   exit() { if (S.st === ST.DRIVE) startExit(); },

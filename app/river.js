@@ -201,7 +201,7 @@ export function carveDepth(distM) { return Math.min(CARVE_MAX, CARVE_SLOPE * Mat
 async function carveRiver(water) {
   const r = M.renderer, grounds = []; M.scene.traverse((o) => { if (o.isMesh && /^Sol_/i.test(o.name || '')) grounds.push(o); });
   if (!r || !grounds.length || !state.bed || !uni.uMask.value) return false;
-  let routes; try { routes = await (await fetch('assets/data/routes-djenne-voiture.json?v=2')).json(); } catch (_) { return false; }     // sans le réseau routier, on ne creuse pas (gués inconnus)
+  let routes; try { routes = await (await fetch('assets/data/routes-djenne-voiture.json?v=4')).json(); } catch (_) { return false; }     // sans le réseau routier, on ne creuse pas (gués inconnus)
   const surf = state.bed.surf, W = CARVE_RES, H = CARVE_RES, texel = (2 * BED_R) / W;
   // 1. hauteur du sol (8 bits : 16 bits sur R,G) et masque de l'eau, lus sur le CPU
   const rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, generateMipmaps: false });

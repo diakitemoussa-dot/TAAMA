@@ -17,7 +17,7 @@
    ========================================================== */
 import * as THREE from 'three';
 import { mediaUrl } from './device-quality.js?v=9';
-import { LABO, LABO_HAUTEUR } from './labo-position.js?v=2';
+import { LABO, LABO_HAUTEUR } from './labo-position.js?v=3';
 
 const M = window.MosqueScene;
 const POS = new THREE.Vector3(-10.0, 15.3, 15.0);         // repère du jeu (x nord, z est) : SUR LE TOIT de la Grande Mosquée (emplacement d'origine, côté façade à minarets)
@@ -184,7 +184,7 @@ window.addEventListener('bibliotheque:fini', () => badge(2, 'Dispositif 2'));
    ========================================================== */
 const ACTE = 'taama.acte', LAB1 = 'taama.lab1', LAB2 = 'taama.lab2', DEV2 = 'taama.dispositif2', DOSSIER = 'taama.dossier', GADGET = 'taama.gadget';
 const VOL_KEY = 'taama.vol', REV_KEY = 'taama.revelation', GADGET_PENDING = 'taama.gadget.pending', INTRO_CAM = 'taama.intro.cam';
-const STORY_KEYS = ['taama.carte.autoopen', ACTE, 'taama.d1.spotted', DEV_KEY, 'taama.piste', LAB1, 'taama.lab1.q', VOL_KEY, DOSSIER, GADGET, GADGET_PENDING, INTRO_CAM, 'taama.base.cam', DEV2, LAB2, 'taama.lab2.q', 'taama.sansac', 'taama.crepissage.cercle', 'taama.tombe.silence', REV_KEY, 'taama.chapitre1', 'taama.next', 'taama.tombe', 'taama.biblio.lus', 'taama.biblio.entree', 'taama.drone.phrases'];
+const STORY_KEYS = ['taama.carte.autoopen', ACTE, 'taama.d1.spotted', DEV_KEY, 'taama.piste', LAB1, 'taama.lab1.q', 'taama.lab1.placed', 'taama.lab2.placed', 'taama.lab.draft', VOL_KEY, DOSSIER, GADGET, GADGET_PENDING, INTRO_CAM, 'taama.base.cam', DEV2, LAB2, 'taama.lab2.q', 'taama.sansac', 'taama.crepissage.cercle', 'taama.tombe.silence', REV_KEY, 'taama.chapitre1', 'taama.next', 'taama.tombe', 'taama.biblio.lus', 'taama.biblio.entree', 'taama.drone.phrases'];
 const CIRCLE = { x: LABO.x, z: LABO.z, r: LABO.r, away: 6 };      // cercle jaune = labo de Tapama (même rayon que PORTAL_RADIUS) ; verrou levé à 6 m
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
@@ -384,6 +384,13 @@ window.Dispositif1 = {
   get position() { return POS; }, get built() { return S.built; }, get active() { return S.active; },
   activate, take, radioThen,
   debugLeaveLab: (stage = 1) => leaveLab(stage),            // diagnostic : joue la sortie du labo (S6) sans refaire les énigmes
+  /** Reprise de partie : rouvre le labo là où le joueur l'avait laissé (le labo mémorise ses propres étapes). false si rien à reprendre. */
+  resumeLab() {
+    if (S.labBusy) return false;
+    if (lsGet(LAB1) === 'open') { S.circleLock = true; enterLab(1); return true; }
+    if (lsGet(LAB2) === 'open' && lsGet(LAB2) !== 'done') { S.circleLock = true; enterLab(2); return true; }
+    return false;
+  },
   get taken() { return S.taken; },
   get busy() { return S.labBusy || S.volBusy; },
   reset() {

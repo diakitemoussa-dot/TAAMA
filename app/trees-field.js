@@ -16,6 +16,7 @@
    ========================================================== */
 import * as THREE from 'three';
 import { TreeField } from './trees.js?v=1';
+import { inLibraryZone } from './maison-terre-zone.js?v=1';
 
 const M = window.MosqueScene;
 const TRUNK_TRIS = 6, CROWN_TRIS = 12;          // un arbre = 18 triangles consécutifs
@@ -85,8 +86,13 @@ M?.addFrameHook(() => {
         let rows = data, count = n;
         if (roads && RT.onRoad) {
           const keep = [];
-          for (let i = 0; i < n; i++) if (!RT.onRoad(data[i * 6], data[i * 6 + 2], 0.8)) keep.push(...data.subarray(i * 6, i * 6 + 6));
+          for (let i = 0; i < n; i++) if (!RT.onRoad(data[i * 6], data[i * 6 + 2], 1.2 + data[i * 6 + 5] * 0.5)) keep.push(...data.subarray(i * 6, i * 6 + 6));
           rows = Float32Array.from(keep); count = keep.length / 6;
+        }
+        {                                                                      // pas d'arbre sur la plateforme de la bibliothèque (enterré ou flottant)
+          const keep = [];
+          for (let i = 0; i < count; i++) if (!inLibraryZone(rows[i * 6], rows[i * 6 + 2], 2)) keep.push(...rows.subarray(i * 6, i * 6 + 6));
+          if (keep.length / 6 < count) { rows = Float32Array.from(keep); count = keep.length / 6; }
         }
         field = new TreeField(M.scene, { shadows: level !== 'low' });
         field.setTrees(rows, count);

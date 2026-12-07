@@ -1116,7 +1116,7 @@ function toggleSubtitles() {
 
 /* Nouvelle partie : clés de progression de l'histoire à effacer (hors profil joueur taama.player.v1) */
 const NEW_GAME_KEYS = ['taama.dispositif1', 'taama.dispositif2', 'taama.vol', 'taama.piste', 'taama.revelation', 'taama.acte', 'taama.d1.spotted',
-  'taama.lab1', 'taama.lab1.q', 'taama.lab2', 'taama.lab2.q', 'taama.dossier', 'taama.gadget', 'taama.gadget.pending', 'taama.intro.cam', 'taama.base.cam', 'taama.sansac', 'taama.crepissage.cercle', 'taama.tombe.silence', 'taama.chapitre1', 'taama.next', 'taama.tombe', 'taama.biblio.lus', 'taama.biblio.entree', 'taama.drone.phrases'];
+  'taama.lab1', 'taama.lab1.q', 'taama.lab1.placed', 'taama.lab2.placed', 'taama.lab.draft', 'taama.resume.v1', 'taama.lab2', 'taama.lab2.q', 'taama.dossier', 'taama.gadget', 'taama.gadget.pending', 'taama.intro.cam', 'taama.base.cam', 'taama.sansac', 'taama.crepissage.cercle', 'taama.tombe.silence', 'taama.chapitre1', 'taama.next', 'taama.tombe', 'taama.biblio.lus', 'taama.biblio.entree', 'taama.drone.phrases'];
 
 let playClock = 0;
 let progressTick = 0;
@@ -1233,6 +1233,7 @@ function beginGame() {
 function resumeGame() {
   if (!save) return;
   enterGame();
+  try { window.ResumeState?.apply?.(); } catch (_) { /* la reprise exacte est facultative */ }   // joueur, voiture, heure et scène (labo) remis là où ils étaient
   remindObjective();
 }
 

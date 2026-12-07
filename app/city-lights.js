@@ -11,6 +11,7 @@
    ========================================================== */
 import * as THREE from 'three';
 import { detectQuality } from './device-quality.js?v=9';
+import { inLibraryZone } from './maison-terre-zone.js?v=1';
 
 const M = window.MosqueScene;
 const LAMPS_URL = 'assets/models/djenne-lampadaires.json?v=4';
@@ -117,7 +118,8 @@ M?.addFrameHook((dt) => {
       const RT = window.RoadTrace;
       const wait = RT && RT.whenReady ? Promise.race([RT.whenReady, new Promise((r) => setTimeout(() => r(false), 10000))]) : Promise.resolve(false);
       return wait.then((roads) => {
-        if (roads && RT.onRoad) lamps = lamps.filter((p) => !RT.onRoad(p[0], p[2], 0.3));
+        if (roads && RT.onRoad) lamps = lamps.filter((p) => !RT.onRoad(p[0], p[2], 1.5));
+        lamps = lamps.filter((p) => !inLibraryZone(p[0], p[2], 2));                       // ni sur la plateforme de la bibliothèque
         if (lamps.length) build(lamps, detectQuality());
       });
     }).catch((e) => console.warn('[lampadaires] indisponibles :', e));

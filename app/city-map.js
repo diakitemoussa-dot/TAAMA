@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { PLACES, createRouter, formatDistance, etaMinutes } from './city-routes.js?v=5';
 import { createRouteArrow, projectOnRoute } from './route-arrow.js?v=10';
-import { LABO } from './labo-position.js?v=2';
+import { LABO } from './labo-position.js?v=3';
 
 const M = window.MosqueScene;
 const MAP_URL = 'assets/images/carte-djenne.jpg?v=2';
@@ -41,7 +41,7 @@ function styleNightMap(src) {
   g.putImageData(d, 0, 0);
   return c;
 }
-const ROUTES_URL = 'assets/data/routes-djenne-voiture.json?v=2';   // routes que la voiture du jeu peut vraiment prendre (tools/analyze-roads.mjs)
+const ROUTES_URL = 'assets/data/routes-djenne-voiture.json?v=4';   // routes que la voiture du jeu peut vraiment prendre (tools/analyze-roads.mjs)
 const BATI_URL = 'assets/data/bati-djenne.json?v=1';   // murs des bâtiments (grille de 2 m) : l'itinéraire les évite
 
 /* Géoréférence de l'image (repère « nouveau » de Blender/Blosm, mètres réels) */

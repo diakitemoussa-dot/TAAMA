@@ -171,14 +171,14 @@ function crackTexture() {
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   return tex;
 }
-function buildPanel(info, center, right, n, targets = info.colliders, keep = null, segs = null) {   // segs [x, y] : maillage grossier pour la RECHERCHE de la meilleure position (pas de matériaux, très rapide)
+function buildPanel(info, center, right, n, targets = info.colliders, keep = null, segs = null, scale = 1) {   // segs [x, y] : maillage grossier pour la RECHERCHE de la meilleure position (pas de matériaux, très rapide)
   const SX = segs ? segs[0] : SEG_X, SY = segs ? segs[1] : SEG_Y;   // keep(x, y, z) : la case est-elle gardée (à portée de main) ?
   const NV = (SX + 1) * (SY + 1);
   const pos = new Float32Array(NV * 3), uv = new Float32Array(NV * 2), idx = [], depth = new Float32Array(NV), ok = new Uint8Array(NV);
   const up = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), O = new THREE.Vector3(), nd = n.clone().negate(), nf = new THREE.Vector3();
   for (let j = 0; j <= SY; j++) for (let i = 0; i <= SX; i++) {
     const u = i / SX, r = j / SY, k = j * (SX + 1) + i;
-    P.copy(center).addScaledVector(right, (u - 0.5) * PANEL_W).addScaledVector(up, (0.5 - r) * PANEL_H);
+    P.copy(center).addScaledVector(right, (u - 0.5) * PANEL_W * scale).addScaledVector(up, (0.5 - r) * PANEL_H * scale);
     O.copy(P).addScaledVector(n, 1.4);
     const h = ray(targets, O, nd, 5).find((x) => x.face && !NOT_WALL.test(x.object.name || ''));
     if (h) {                                         // le sommet se pose sur le mur, 1,5 cm devant, dans le sens de la face touchée (suit murs inclinés, marches, rebords)
@@ -617,6 +617,7 @@ function start() {
   disposePanel(panel);
   panel = buildPanel(info, center, right, n, surfaces, best > 0.25 ? (x, y, z) => Math.hypot(x - shoulder.x, y - shoulder.y, z - shoulder.z) <= reachR : null);   // un seul panneau complet, à la meilleure position
   console.info('[Crépissage] panneau posé à', center.y.toFixed(2), 'm ·', Math.round(bestValid * 100) + ' % sur le mur ·', Math.round(best * 100) + ' % sur le mur et à portée de main · portée', reachR.toFixed(2), 'm · épaule', shoulder.x.toFixed(2), shoulder.y.toFixed(2), shoulder.z.toFixed(2));
+  removePreview();                                  // le panneau de la mission porte ses propres fissures
   const sc = window.MosqueScene && window.MosqueScene.scene; if (!sc) return false;
   info.scene = sc; sc.add(panel.crackMesh); sc.add(panel.mesh);
   const pn = THREE.PropertyBinding.sanitizeNodeName;
@@ -662,5 +663,33 @@ function start() {
   return !!S;
 }
 
-window.Crepissage = { start, abort, debug() { return S ? { u: S.cur.u, r: S.cur.r, pitch: S.pitch, roll: S.roll, hand: S.handSmooth.toArray(), ik: S.ik } : null; }, get active() { return !!S; }, get percent() { return S ? progress() : 0; },
+/* Aperçu des fissures : dès que le plan de caméra (ou le cercle) désigne le mur à crépir, les fissures y sont posées, bien visibles (3 fois la taille du panneau
+   de la mission, plus sombres). Elles restent jusqu'au début du crépissage, où le panneau de la mission prend le relais au même endroit. Idempotent. */
+let preview = null, previewTries = 0;
+function removePreview() { if (!preview) return; try { preview.parent && preview.parent.remove(preview); preview.material.map?.dispose(); preview.material.dispose(); preview.geometry.dispose(); } catch (_) {} preview = null; }
+function previewCracks(target) {
+  if (preview) return true;
+  const SM = window.SanctuaryMode; if (S || !SM || !SM.sceneInfo || previewTries > 40) return false;
+  previewTries++;
+  const info = SM.sceneInfo(); if (!info || !info.colliders || !info.colliders.length || !window.MosqueScene) return false;
+  const tgt = new THREE.Vector3(target.x, target.y, target.z); let best = null;
+  for (let dy = 0; dy >= -1.2 && !best; dy -= 0.4) for (let i = 0; i < 24; i++) {                  // rayons horizontaux venus de l'extérieur, dirigés vers le point visé : on garde le mur le plus proche
+    const a = (i / 24) * Math.PI * 2, d = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
+    const o = tgt.clone().add(new THREE.Vector3(0, dy, 0)).addScaledVector(d, 2.2);
+    const h = ray(info.colliders, o, d.clone().negate(), 4.4).find((x) => x.face && !/^Sol_|Toron/.test(x.object.name || ''));
+    if (!h) continue;
+    const nf = h.face.normal.clone().transformDirection(h.object.matrixWorld); if (nf.dot(d) < 0.2 || Math.abs(nf.y) > 0.4) continue;
+    if (!best || h.distance < best.dist) best = { dist: h.distance, point: h.point.clone(), n: new THREE.Vector3(nf.x, 0, nf.z).normalize() };
+  }
+  if (!best) return false;
+  const right = new THREE.Vector3().crossVectors(best.n.clone().negate(), new THREE.Vector3(0, 1, 0)).normalize();
+  const p = buildPanel(info, best.point, right, best.n, info.colliders, null, null, 3);
+  p.mesh.material.map?.dispose(); p.mesh.material.alphaMap?.dispose(); p.mesh.material.dispose(); p.maskTex.dispose();   // seul le calque des fissures sert ici
+  const m = p.crackMesh; m.name = 'FissuresApercu'; m.renderOrder = 2; m.material.polygonOffsetFactor = -4; m.material.polygonOffsetUnits = -4;
+  window.MosqueScene.scene.add(m); preview = m;
+  console.info('[Crépissage] fissures posées sur le mur à crépir', best.point.toArray().map((v) => v.toFixed(1)).join(', '));
+  return true;
+}
+window.addEventListener('taama:crepissage-fini', removePreview); window.addEventListener('taama:reset', removePreview);
+window.Crepissage = { start, abort, previewCracks, removePreview, get previewing() { return !!preview; }, debug() { return S ? { u: S.cur.u, r: S.cur.r, pitch: S.pitch, roll: S.roll, hand: S.handSmooth.toArray(), ik: S.ik } : null; }, get active() { return !!S; }, get percent() { return S ? progress() : 0; },
   debugPaint(u0 = 0, u1 = 1) { if (!S) return false; for (let r = 0; r <= 1.0001; r += 0.05) for (let u = u0; u <= u1; u += 0.03) { L.stamp(S.cov, u, r, BRUSH_M / PANEL_W); L.stamp(S.cov, u, r, BRUSH_M / PANEL_W); paintMask(u, r); } return L.percent(S.cov); } };

@@ -585,3 +585,164 @@
 .lab-expli{ min-height: 3.6em; margin-bottom: 12px; padding: 10px 14px; border-left: 4px solid var(--lab-gold); background: rgba(249,213,139,.1); border-radius: 8px; font-size: .98rem; line-height: 1.45; }
 .lab-expli:empty{ display: none; }
 @media (max-width: 860px){ .lab-tab-row{ grid-template-columns: 22px 1fr 18px; } .lab-tab-liv{ display: none; } .lab-tab{ max-height: 28vh; } }
+
+
+/* ==========================================================
+   HABILLAGE « ENCRE ET CRAYON » — même langage visuel que le jeu :
+   papier ocre, trait d'encre brun foncé, hachures au crayon, rouge d'encre
+   pour les accents, bordures irrégulières tracées à la main.
+   (Placé en fin de fichier : il remplace l'ancien look « écran bleu ».)
+   ========================================================== */
+.lab-root{
+  --ink: #2a1a0f;
+  --ink-soft: #5a3a1e;
+  --paper: #efe0b8;
+  --paper-2: #e2cb9a;
+  --ochre: #d4a94e;
+  --ink-red: #a23a22;
+  --rough: 255px 14px 225px 14px / 14px 225px 14px 255px;
+  --rough-s: 18px 6px 16px 6px / 6px 16px 6px 18px;
+  --hatch: repeating-linear-gradient(135deg, rgba(90,58,30,.13) 0 1.4px, transparent 1.4px 6px);
+  background: #c9a974; color: var(--ink);
+  font-family: 'Caveat', 'Open Sans', system-ui, sans-serif;
+}
+.lab-root, .lab-root button, .lab-root input{ font-family: 'Open Sans', system-ui, sans-serif; }
+.lab-root.is-dim .lab-svg, .lab-root.is-dim .lab-device{ filter: brightness(.55) sepia(.4) saturate(.8); }
+.lab-root.is-emergency .lab-svg{ filter: sepia(.5) saturate(1.4) hue-rotate(-18deg) brightness(.85); }
+
+/* décor : voile de papier + traits de crayon par-dessus le dessin */
+.lab-scene::after{ content: ''; position: absolute; inset: 0; background: var(--hatch); opacity: .55; pointer-events: none; z-index: 1; }
+.lab-led.on{ fill: #a8c45a; stroke: var(--ink); filter: none; }
+.lab-slot{ border-radius: 50%; }
+.lab-root.wants-device .lab-slot{ animation: labSlotInk 1.6s ease-in-out infinite; }
+@keyframes labSlotInk{ 0%,100%{ box-shadow: 0 0 0 3px rgba(162,58,34,.35); } 50%{ box-shadow: 0 0 0 7px rgba(162,58,34,.75); } }
+.lab-slot.is-over{ background: radial-gradient(circle, rgba(212,169,78,.45), transparent 70%); box-shadow: 0 0 0 5px var(--ink-red); }
+.lab-device{ filter: drop-shadow(3px 5px 0 rgba(42,26,15,.45)); }
+.lab-root.wants-device .lab-device:not(.is-fixed){ filter: drop-shadow(0 0 0 var(--ink-red)) drop-shadow(3px 5px 0 rgba(42,26,15,.5)); }
+.lab-device.is-seated, .lab-device.is-fixed{ filter: drop-shadow(2px 3px 0 rgba(42,26,15,.5)); }
+@keyframes labGlow{ 0%,100%{ filter: drop-shadow(2px 3px 0 rgba(42,26,15,.5)); } 50%{ filter: drop-shadow(0 0 10px rgba(212,169,78,.95)); } }
+
+/* en-tête */
+.lab-top{ background: linear-gradient(180deg, rgba(239,224,184,.95), rgba(239,224,184,0)); }
+.lab-title b{ color: var(--ink); text-shadow: 0 1px 0 rgba(255,255,255,.35); }
+.lab-kicker{ color: var(--ink-red); }
+.lab-lock{ color: #9a7a55; }
+.lab-lock .shackle{ stroke: var(--ink); }
+.lab-lock.is-open{ color: #7d8a3a; filter: none; }
+.lab-lock svg rect, .lab-lock svg path{ stroke: var(--ink); stroke-width: 1.4px; }
+
+/* boutons : papier + trait d'encre + ombre portée dure (comme une carte dessinée) */
+.lab-btn{
+  color: var(--ink); background: var(--paper); border: 2.5px solid var(--ink);
+  border-radius: var(--rough-s); box-shadow: 3px 3px 0 var(--ink);
+  text-shadow: none;
+}
+.lab-btn:hover{ filter: none; background: #f6e9c6; transform: translate(-1px,-1px); box-shadow: 4px 4px 0 var(--ink); }
+.lab-btn:active{ transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--ink); }
+.lab-btn:focus-visible, .lab-key:focus-visible, .lab-answer input:focus-visible{ outline: 3px dashed var(--ink-red); outline-offset: 3px; }
+.lab-gold{ background: var(--ochre); color: var(--ink); border: 2.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+.lab-glass{ background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.lab-chip{ border: 2px solid var(--ink); color: var(--ink); background: var(--paper); border-radius: var(--rough-s); }
+.lab-btn kbd{ border-color: var(--ink); color: var(--ink); }
+
+/* Tapama : portrait dessiné dans un cadre de papier (plus d'écran « visio ») */
+.lab-visio-screen{
+  border: 3px solid var(--ink); border-radius: var(--rough);
+  background: radial-gradient(circle at 50% 38%, #f6e9c6, var(--paper-2));
+  box-shadow: 5px 6px 0 var(--ink);
+}
+.lab-visio-screen::after{ background: var(--hatch); mix-blend-mode: multiply; opacity: .9; }
+.lab-visio-screen img{
+  mix-blend-mode: multiply;
+  filter: grayscale(.45) sepia(.75) contrast(1.35) saturate(1.25) brightness(1.04) drop-shadow(0 0 0 var(--ink)) drop-shadow(1.5px 0 0 var(--ink)) drop-shadow(-1.5px 0 0 var(--ink)) drop-shadow(0 1.5px 0 var(--ink));
+}
+.lab-visio[data-mood="inquiete"] .lab-visio-screen{ box-shadow: 5px 6px 0 var(--ink-red); border-color: var(--ink-red); }
+.lab-live{ background: var(--paper); color: var(--ink-red); border: 2px solid var(--ink); border-radius: var(--rough-s); }
+.lab-live i{ background: var(--ink-red); }
+
+/* bulle de dialogue : papier, encre, queue de parchemin */
+.lab-bubble{
+  background: var(--paper); color: var(--ink); border: 3px solid var(--ink);
+  border-radius: var(--rough); box-shadow: 5px 6px 0 var(--ink);
+  background-image: var(--hatch);
+}
+.lab-b-name{ color: var(--ink-red); font-size: .85rem; }
+.lab-bubble p{ color: var(--ink); font-weight: 600; }
+
+/* panneau d'énigme : feuille de carnet */
+.lab-panel{
+  background: var(--paper) var(--hatch); color: var(--ink);
+  border: 3.5px solid var(--ink); border-radius: var(--rough);
+  box-shadow: 7px 8px 0 var(--ink);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.lab-panel.is-win{ box-shadow: 7px 8px 0 #7d8a3a; border-color: #4f5a22; }
+.lab-q{ color: var(--ink); }
+.lab-hint-text{ color: var(--ink-soft); opacity: 1; }
+.lab-p-top{ border-bottom: 2px dashed var(--ink-soft); padding-bottom: 8px; }
+
+.lab-answer input{
+  color: var(--ink); background: #f8eecf; caret-color: var(--ink-red);
+  border: 3px solid var(--ink); border-radius: var(--rough-s);
+  box-shadow: inset 2px 3px 0 rgba(90,58,30,.2);
+}
+.lab-answer input:focus{ border-color: var(--ink-red); box-shadow: inset 2px 3px 0 rgba(90,58,30,.2), 0 0 0 3px rgba(162,58,34,.3); }
+.lab-answer input::placeholder{ color: #9a7a55; }
+
+.lab-key{
+  color: var(--ink); background: var(--paper-2); border: 2.5px solid var(--ink);
+  border-radius: var(--rough-s); box-shadow: 0 4px 0 var(--ink);
+}
+.lab-key:active{ box-shadow: 0 1px 0 var(--ink); }
+.lab-key.enter{ background: var(--ochre); color: var(--ink); border-color: var(--ink); }
+.lab-key.back{ background: #d9a58a; }
+.lab-status{ color: var(--ink-soft); }
+.lab-status.is-bad{ color: var(--ink-red); }
+.lab-hdots i{ border-color: var(--ink); }
+.lab-hdots i.on{ background: var(--ink-red); }
+.lab-sparks i{ box-shadow: none; border-radius: 2px; }
+
+/* historique */
+.lab-history{ background: rgba(42,26,15,.7); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.lab-h-row{ background: var(--paper); color: var(--ink); border: 2.5px solid var(--ink); border-radius: var(--rough-s); box-shadow: 3px 3px 0 var(--ink); }
+.lab-h-row.is-player{ background: #f1dcae; border-style: dashed; }
+.lab-h-row b{ color: var(--ink-red); }
+.lab-h-empty{ color: #f3e6c2; }
+
+/* Tapama tape sur son clavier */
+.lab-typing-card{ background: var(--paper); border: 3px solid var(--ink); border-radius: var(--rough); box-shadow: 5px 6px 0 var(--ink); }
+.lab-typing-card img{ background: var(--paper-2); border: 2px solid var(--ink); filter: sepia(.7) contrast(1.25) saturate(1.2); mix-blend-mode: multiply; }
+.lab-typing-card b{ color: var(--ink-red); }
+.lab-kbd i{ background: var(--paper-2); border: 1.5px solid var(--ink); }
+.lab-kbd i.hit{ background: var(--ink-red); box-shadow: none; }
+
+/* projection : esquisse sépia, plus d'hologramme bleu */
+.lab-beam{ background: linear-gradient(0deg, rgba(212,169,78,.7), rgba(212,169,78,0)); filter: blur(4px); }
+.lab-holo-screen{
+  border: 3px solid var(--ink); border-radius: 6px;
+  box-shadow: 6px 7px 0 var(--ink); background: rgba(239,224,184,.9);
+  -webkit-mask-image: none; mask-image: none;
+}
+.lab-holo video{ filter: grayscale(.4) sepia(.9) contrast(1.3) saturate(1.1); mix-blend-mode: multiply; opacity: 1; }
+.lab-holo.no-video .lab-holo-screen{ background: var(--paper-2); }
+.lab-noise{ mix-blend-mode: multiply; opacity: .25; }
+.lab-holo-scan{ background: var(--hatch); animation: none; }
+.lab-map-grid line{ stroke: rgba(90,58,30,.25); stroke-dasharray: 6 6; }
+.lab-map-fill{ fill: rgba(201,149,82,.35); }
+.lab-map-line{ stroke: var(--ink); stroke-width: 3.5; filter: none; }
+.lab-map-river{ stroke: #3b6f9a; filter: none; stroke-width: 4; opacity: 1; }
+.lab-city circle{ fill: var(--ink); filter: none; }
+.lab-city.big circle{ fill: var(--ink-red); filter: none; }
+.lab-city .pulse{ stroke: var(--ink-red); }
+.lab-city text{ fill: var(--ink); stroke: rgba(239,224,184,.9); }
+.lab-city text.big{ fill: var(--ink-red); }
+.lab-emergency{ background: radial-gradient(ellipse at center, rgba(162,58,34,0) 25%, rgba(162,58,34,.5) 100%); }
+
+/* téléphone : même papier, ombres plus fines (économie de rendu) */
+@media (max-width: 860px){
+  .lab-panel, .lab-bubble, .lab-typing-card{ box-shadow: 4px 5px 0 var(--ink); }
+  .lab-root{ background: #c9a974; }
+}
+@media (max-aspect-ratio: 5/8){ .lab-root{ background: linear-gradient(180deg, #e9d6ac 0, #dcc28f 62%, #c9a974 100%); } }
+@media (max-height: 520px) and (orientation: landscape){ .lab-root{ background: linear-gradient(180deg, #e9d6ac 0, #dcc28f 62%, #c9a974 100%); } }
+.lab-root .lab-indice, .lab-root .lab-p-foot .lab-btn{ background: var(--paper-2); color: var(--ink); border: 2.5px dashed var(--ink); box-shadow: 3px 3px 0 var(--ink); text-shadow: none; }

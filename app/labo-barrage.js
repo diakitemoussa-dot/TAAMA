@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { detectQuality } from './device-quality.js?v=9';
+import { LABO_MOVE, moveLabo } from './labo-position.js?v=3';
 
 const M = window.MosqueScene;
 const BASE = 'assets/models/';
@@ -58,9 +59,79 @@ function glowTexture() {
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
 }
 
+/* ---------- pose de la maison sur le sol ----------
+   Le modèle (maison + jardin de 116 × 126 m) a été cuit sur l'ancien terrain, puis déplacé d'un seul bloc : sur le nouveau terrain il flottait par endroits
+   (jusqu'à 3 m) et s'enfonçait ailleurs. On le pose proprement :
+   1. sous la maison (emprise de la dalle + 22 m) il reste rigide, juste remonté / descendu pour que le sol de la maison touche le point le plus haut du terrain ;
+   2. plus loin, chaque sommet (herbe, feuillage, bambous, allées, bassins…) est déplacé verticalement pour suivre le terrain réel, avec un fondu doux
+      sur 22 m : le jardin épouse le sol au lieu de flotter.
+   Retourne lift(x, z) : décalage vertical appliqué en un point du monde (pour les ampoules). */
+function seatHouse(root) {
+  const none = { dy: 0, lift: () => 0 };
+  try {
+    const sols = []; M.scene.traverse((o) => { if (o.isMesh && /^Sol_/.test(o.name)) sols.push(o); });
+    const garden = []; root.traverse((o) => { if (o.isMesh && /Herbe_Jardin/i.test(o.name)) garden.push(o); });
+    let dalle = null; root.traverse((o) => { if (!dalle && o.isMesh && /Dalle/i.test(o.name)) dalle = o; });
+    if (!sols.length || !garden.length || !dalle) return none;
+    root.updateMatrixWorld(true);
+    const bb = new THREE.Box3(); garden.forEach((g) => bb.expandByObject(g));
+    const dbox = new THREE.Box3().setFromObject(dalle), cx = (dbox.min.x + dbox.max.x) / 2, cz = (dbox.min.z + dbox.max.z) / 2;
+    const CELL = 3, nx = Math.ceil((bb.max.x - bb.min.x) / CELL) + 1, nz = Math.ceil((bb.max.z - bb.min.z) / CELL) + 1;
+    const rc = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), o3 = new THREE.Vector3();
+    const top = bb.max.y + 30;
+    const diff = new Float32Array(nx * nz).fill(NaN);
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      const x = bb.min.x + i * CELL, z = bb.min.z + j * CELL;
+      rc.set(o3.set(x, top, z), down); rc.far = top - bb.min.y + 40;
+      const hg = rc.intersectObjects(garden, false); if (!hg.length) continue;
+      const hs = rc.intersectObjects(sols, false); if (!hs.length) continue;
+      diff[j * nx + i] = hs[0].point.y - hg[0].point.y;                               // > 0 : le sol est au-dessus du jardin (enterré) ; < 0 : le jardin flotte
+    }
+    for (let pass = 0; pass < 8; pass++) {                                               // cellules sans mesure (bassins, trous) : valeur des voisines
+      const nxt = diff.slice();
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+        if (!Number.isNaN(diff[j * nx + i])) continue;
+        let s = 0, n = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + a, jj = j + b; if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue; const v = diff[jj * nx + ii]; if (!Number.isNaN(v)) { s += v; n++; } }
+        if (n) nxt[j * nx + i] = s / n;
+      }
+      diff.set(nxt);
+    }
+    for (let k = 0; k < diff.length; k++) if (Number.isNaN(diff[k])) diff[k] = 0;
+    const CORE = 22, FADE = 22, sm = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
+    let dy = -Infinity;
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (Math.hypot(bb.min.x + i * CELL - cx, bb.min.z + j * CELL - cz) <= CORE) dy = Math.max(dy, diff[j * nx + i]); }
+    if (!Number.isFinite(dy)) dy = 0;
+    const field = (x, z) => {                                                            // déplacement vertical (hors décalage rigide) au point monde (x, z)
+      const gx = (x - bb.min.x) / CELL, gz = (z - bb.min.z) / CELL;
+      if (gx < 0 || gz < 0 || gx > nx - 1 || gz > nz - 1) return 0;
+      const i = Math.min(nx - 2, Math.floor(gx)), j = Math.min(nz - 2, Math.floor(gz)), fx = gx - i, fz = gz - j;
+      const d = diff[j * nx + i] * (1 - fx) * (1 - fz) + diff[j * nx + i + 1] * fx * (1 - fz) + diff[(j + 1) * nx + i] * (1 - fx) * fz + diff[(j + 1) * nx + i + 1] * fx * fz;
+      const edge = Math.min(gx, gz, nx - 1 - gx, nz - 1 - gz) * CELL;                    // au bord du jardin : on revient à 0 (raccord avec le terrain)
+      return sm((Math.hypot(x - cx, z - cz) - CORE) / FADE) * (d - dy + 0.03) * sm(edge / 6);
+    };
+    root.position.y += dy; root.updateMatrixWorld(true);
+    const seen = new Set(), v = new THREE.Vector3(); let moved = 0;
+    root.traverse((o) => {
+      if (!o.isMesh || !o.geometry || seen.has(o.geometry)) return; seen.add(o.geometry);
+      const pa = o.geometry.attributes.position; if (!pa) return;
+      const mw = o.matrixWorld; let any = false;
+      for (let k = 0; k < pa.count; k++) {
+        v.fromBufferAttribute(pa, k).applyMatrix4(mw);
+        const d = field(v.x, v.z); if (Math.abs(d) < 1e-3) continue;
+        pa.setY(k, pa.getY(k) + d); any = true;                                          // la racine n'a qu'une rotation autour de Y : le haut reste le haut en local
+      }
+      if (any) { pa.needsUpdate = true; o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere(); if (o.geometry.boundsTree && o.geometry.disposeBoundsTree) o.geometry.disposeBoundsTree(); moved++; }
+    });
+    console.log('[MAISON-TAPAMA] posée sur le sol : maison ' + (dy >= 0 ? '+' : '') + dy.toFixed(2) + ' m · ' + moved + ' maillages épousent le terrain');
+    return { dy, lift: (x, z) => dy + field(x, z) };
+  } catch (e) { console.warn('[MAISON-TAPAMA] pose au sol ignorée :', e); return none; }
+}
+
 /* ---------- la maison ---------- */
 function setupHouse(gltf, info) {
   const root = gltf.scene; root.name = 'MaisonTapama';
+  root.rotation.y = LABO_MOVE.yaw; root.position.set(LABO_MOVE.x, LABO_MOVE.y, LABO_MOVE.z);      // nouvel emplacement du labo (décidé dans Blender, voir labo-position.js) : le modèle est cuit à l'ancien endroit
+  const seat = seatHouse(root);                                                                // pose au sol (avant les collisions : leurs arbres BVH sont calculés sur la forme finale)
   const meshes = [], lampMats = new Set();
   root.traverse((o) => {
     if (!o.isMesh) return;
@@ -80,7 +151,7 @@ function setupHouse(gltf, info) {
   state.house = root; state.lampMats = [...lampMats];
   registerColliders(meshes, 'MAISON-TAPAMA');
   // ampoules : halos (un seul Points) + vraies lumières (pool)
-  const lamps = (info.lampes || []).map((p) => new THREE.Vector3(p[0], p[1], p[2]));
+  const lamps = (info.lampes || []).map((p) => { const w = new THREE.Vector3(...moveLabo(p)); w.y += seat.lift(w.x, w.z); return w; });     // les ampoules suivent la maison (et son nouveau niveau)
   state.lamps = lamps;
   const pos = new Float32Array(lamps.length * 3); lamps.forEach((p, i) => pos.set([p.x, p.y, p.z], i * 3));
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));

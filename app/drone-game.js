@@ -900,6 +900,7 @@ function buildColliders(){
     const n = o.name || '';
     if (/Cloud/i.test(n)) return;          // nuages : pas d'obstacle
     if (/Sky|Sphere/i.test(n)) return;     // ciel / dôme : pas d'obstacle
+    if (/^(Piste_|Facade(Details|Glow|Cones)_)/.test(n) || Object.prototype.hasOwnProperty.call(o, 'raycast')) return;   // décor sans collision (routes, détails de façades, halos…) : ni BVH ni obstacle
     for (let p = o; p; p = p.parent){ if (p === rig) return; }   // exclut le drone
     if (o.geometry && !o.geometry.boundsTree) o.geometry.computeBoundsTree();   // BVH (raycast rapide)
     colliders.push(o);

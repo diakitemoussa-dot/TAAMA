@@ -14,7 +14,7 @@ import * as THREE from 'three';
 
 const M = window.MosqueScene;
 const CELL = 60;                                   // m : taille d'une cellule
-const WIDTH = 6.4;                                 // m : largeur d'une piste
+const WIDTH = 7.6;                                 // m : largeur d'une piste
 const STEP = 3;                                    // m : pas des sommets le long d'un tronçon
 const LIFT = 0.06;                                 // m : hauteur au-dessus du sol (anti-scintillement, avec polygonOffset)
 const REPEAT = 6;                                  // m : longueur d'une répétition de texture
@@ -67,18 +67,18 @@ function makeDirtTexture() {
   const n2 = (x, y) => noise[((y + H) % H) * W + ((x + W) % W)];
   for (let y = 0; y < H; y++) {
     const v = y / (H - 1), edge = Math.min(v, 1 - v) * 2;                              // 0 au bord, 1 au centre
-    const fade = Math.min(1, Math.max(0, (edge - 0.02) / 0.26)); const fadeS = fade * fade * (3 - 2 * fade);   // fondu des bords (plateau plein au centre)
-    const rutA = Math.exp(-Math.pow((v - 0.30) / 0.07, 2)), rutB = Math.exp(-Math.pow((v - 0.70) / 0.07, 2));   // ornières
-    const crown = Math.exp(-Math.pow((v - 0.5) / 0.09, 2));                            // bande centrale plus claire (herbe sèche / sable)
+    const fade = Math.min(1, Math.max(0, (edge - 0.0) / 0.42)); const fadeS = fade * fade * (3 - 2 * fade);   // bords très doux : la piste se fond dans le sable
+    const rutA = Math.exp(-Math.pow((v - 0.33) / 0.05, 2)), rutB = Math.exp(-Math.pow((v - 0.67) / 0.05, 2));   // deux traces de roues, discrètes
+    const verge = Math.exp(-Math.pow((edge - 0.2) / 0.12, 2));                         // bande de bord : poussière claire et brins d'herbe sèche
     for (let x = 0; x < W; x++) {
       const k = (y * W + x) * 4;
-      const nn = (n2(x, y) * 0.5 + n2(x >> 1, y >> 1) * 0.3 + n2(x >> 3, y >> 3) * 0.2);            // grain à 3 échelles
-      let r = 166, gg = 118, b = 78;                                                   // terre battue rougeâtre (latérite de banco)
-      const dark = 0.82 + nn * 0.34 - (rutA + rutB) * 0.12 + crown * 0.06;
-      r *= dark; gg *= dark; b *= dark * 0.96;
-      if (n2(x * 3 + 7, y * 5 + 3) > 0.985) { r *= 0.62; gg *= 0.62; b *= 0.64; }      // cailloux sombres
-      else if (n2(x * 5 + 1, y * 3 + 9) > 0.988) { r = Math.min(255, r * 1.25); gg = Math.min(255, gg * 1.22); b = Math.min(255, b * 1.2); }   // cailloux clairs
-      d[k] = r; d[k + 1] = gg; d[k + 2] = b; d[k + 3] = 255 * fadeS * (0.94 + nn * 0.06);
+      const nn = (n2(x, y) * 0.4 + n2(x >> 2, y >> 2) * 0.35 + n2(x >> 4, y >> 4) * 0.25);   // grain doux, à grande échelle surtout
+      let r = 204, gg = 160, b = 112;                                                  // terre sèche ocre clair (plus claire que le sable alentour : la piste se lit)
+      const k2 = 0.9 + nn * 0.2 - (rutA + rutB) * 0.07;
+      r *= k2; gg *= k2; b *= k2 * 0.97;
+      if (verge > 0.15 && n2(x * 7 + 3, y * 5 + 1) > 0.9) { r = r * 0.8 + 70 * 0.2; gg = gg * 0.8 + 100 * 0.2; b = b * 0.85; }   // brins d'herbe sèche au bord
+      if (n2(x * 3 + 7, y * 5 + 3) > 0.992) { r *= 0.8; gg *= 0.8; b *= 0.82; }      // rares cailloux
+      d[k] = r; d[k + 1] = gg; d[k + 2] = b; d[k + 3] = 255 * fadeS * 0.9;
     }
   }
   g.putImageData(img, 0, 0);
@@ -104,7 +104,7 @@ function groundY(x, z) {
 async function loadNetwork() {
   const CM = window.CityMap;
   if (!CM || !CM.realToGame) return false;
-  const res = await fetch('assets/data/routes-djenne-voiture.json?v=1'); if (!res.ok) throw new Error('routes HTTP ' + res.status);
+  const res = await fetch('assets/data/routes-djenne-voiture.json?v=4'); if (!res.ok) throw new Error('routes HTTP ' + res.status);
   const data = await res.json();
   S.nodes = data.n.map((p) => { const g = CM.realToGame(p[0], p[1]); return [g.x, g.z]; });
   S.data = data;

@@ -16,7 +16,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { TileStreamer } from './spatial-streaming.js?v=3';
 import { detectQuality, QUALITY_PRESETS, createDynamicRes, currentBytesPlan } from './device-quality.js?v=9';
 import { loadCity } from './gltf-extras.js?v=2';
-import { SketchPass, sketchWanted, addDepthTargets } from './sketch-style.js?v=3';
+import { SketchPass, sketchWanted, addDepthTargets } from './sketch-style.js?v=6';
 
 const canvas    = document.getElementById('mosqueCanvas');
 const stage     = document.getElementById('mosqueStage');
@@ -621,6 +621,24 @@ const resize = () => {
 };
 window.addEventListener('resize', resize);
 
+/* ---------- Cadence de la carte d'ombre ----------
+   Redessiner la carte d'ombre (toute la ville vue du soleil) à CHAQUE image coûtait plus que le reste du rendu. Les ombres ne bougent que lentement (soleil, joueur,
+   personnages) : on la rafraîchit une image sur 2, ou sur 3 quand le soleil et le cadre d'ombre n'ont pas bougé. La matrice d'ombre ne change qu'avec la carte :
+   elles restent cohérentes entre elles (aucun décalage), l'ombre d'un objet en mouvement a au plus 1-2 images de retard (≈ 30 ms). */
+let _shN = 0, _shKey = '', _shWas = false;
+function shadowPace() {
+  const sm = renderer.shadowMap;
+  if (!sm.enabled || !sun.castShadow) { _shWas = false; return; }
+  sm.autoUpdate = false;                                   // c'est nous qui décidons quand elle est redessinée
+  const tp = sun.target.position, sp = sun.position;
+  const key = sp.x.toFixed(2) + sp.y.toFixed(2) + sp.z.toFixed(2) + tp.x.toFixed(2) + tp.z.toFixed(2);
+  const moving = key !== _shKey;
+  _shN++;
+  if (!_shWas || moving ? _shN >= 2 : _shN >= 3) { sm.needsUpdate = true; _shN = 0; _shKey = key; }
+  if (!_shWas) { sm.needsUpdate = true; _shN = 0; _shKey = key; }
+  _shWas = true;
+}
+
 /* ---------- Boucle de rendu ---------- */
 const clock = new THREE.Clock();
 let gameUpdate = null;   // fonction(dt) fournie par drone-game.js quand le mode jeu est actif
@@ -661,6 +679,8 @@ const tick = () => {
       mats.forEach((m) => { if (m && m.emissive) m.emissiveIntensity = inten; });
     });
   }
+
+  shadowPace();                                      // carte d'ombre rafraîchie une image sur 2 (sur 3 si le soleil et le cadre n'ont pas bougé) : le plus gros poste du rendu
 
   if (glowActive) renderSelectiveBloom();           // halo doré (bloom sélectif)
   else if (sketchComposer) sketchComposer.render(dt);   // rendu normal + style dessin

@@ -52,8 +52,8 @@ float mudNoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0
 const WIN_NIGHT = (typeof window !== 'undefined') ? (window.TAAMA_WIN_NIGHT = window.TAAMA_WIN_NIGHT || { value: 0 }) : { value: 0 };
 
 /** Applique le style à un matériau de maisons (MeshStandardMaterial à couleurs de sommet). */
-export function styleMaterial(mat, { wobble = true, octaves = 2 } = {}) {
-  const key = `mud-${wobble ? 'w' : 'n'}${octaves}`;
+export function styleMaterial(mat, { wobble = true, octaves = 2, crack = octaves > 1 } = {}) {
+  const key = `mud-${wobble ? 'w' : 'n'}${octaves}${crack ? 'c' : ''}`;
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uWob = { value: MUD.wobble };
     sh.uniforms.uTint = { value: MUD.tint };
@@ -84,7 +84,8 @@ export function styleMaterial(mat, { wobble = true, octaves = 2 } = {}) {
           float along = (abs(vMudN.x) > abs(vMudN.z)) ? vMudW.z : vMudW.x;
           vec2 wc = floor(vec2(along / 1.4, vMudW.y / 1.4));
           float lit = step(0.4, winHash(wc));
-          totalEmissiveRadiance += vec3(1.0, 0.68, 0.32) * 2.4 * uWinNight * facade * dark * lit;
+          // (désactivé : ce sont les fenêtres codées des façades — app/facade-details.js — qui s'allument la nuit, plus celles du modèle)
+          // totalEmissiveRadiance += vec3(1.0, 0.68, 0.32) * 2.4 * uWinNight * facade * dark * lit;
         }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
@@ -95,6 +96,28 @@ export function styleMaterial(mat, { wobble = true, octaves = 2 } = {}) {
           float p1 = mudNoise(vMudW * vec3(0.32, 0.5, 0.32));                           // grandes plaques d'enduit
           ${octaves > 1 ? 'float p2 = mudNoise(vMudW * 2.3);' : 'float p2 = 0.5;'}
           c *= 0.86 + 0.26 * p1 + 0.10 * (p2 - 0.5);
+          ${crack ? `
+          // murs seulement (pas les toits) et jamais sur les fenêtres / portes sombres du modèle
+          float wallM = (1.0 - smoothstep(0.35, 0.6, abs(vMudN.y))) * step(0.075, max(vColor.r, max(vColor.g, vColor.b)));
+          float along = (abs(vMudN.x) > abs(vMudN.z)) ? vMudW.z : vMudW.x;
+          // coulées de pluie : bruit très étiré en hauteur → longues traînées verticales plus sombres, comme sur un vrai mur de banco
+          float rain = mudNoise(vec3(along * 3.1, vMudW.y * 0.2, 1.7)) * 0.65 + mudNoise(vec3(along * 7.3, vMudW.y * 0.33, 4.1)) * 0.35;
+          c *= 1.0 - 0.26 * smoothstep(0.46, 0.74, rain) * wallM;
+          c *= 1.0 + 0.09 * (1.0 - smoothstep(0.22, 0.46, rain)) * wallM;                   // et quelques bandes plus claires
+          // couches d'enduit posées à la main : très léger rythme horizontal
+          float lay = mudNoise(vec3(along * 0.3, vMudW.y * 1.1, 2.2));
+          c *= 1.0 - 0.11 * smoothstep(0.5, 0.74, lay) * wallM;
+          // grain fin de l'enduit
+          c *= 1.0 + (mudNoise(vMudW * 9.0) - 0.5) * 0.07 * (1.0 - smoothstep(12.0, 35.0, length(vMudW - cameraPosition)));   // s'efface avec la distance (sinon scintillement)
+          // plaques de brique de terre à nu (crépi tombé) : ~10 % des murs, bords irréguliers, briques de 26 x 11 cm en quinconce, joints plus clairs
+          float zn = mudNoise(vMudW * vec3(0.13, 0.8, 0.13) + 3.0) + (mudNoise(vMudW * 5.0) - 0.5) * 0.16;
+          float zone = step(0.85, zn) * wallM;
+          float row = floor(vMudW.y / 0.11);
+          vec2 bc = vec2(along / 0.26 + mod(row, 2.0) * 0.5, vMudW.y / 0.11);
+          vec2 bf = fract(bc);
+          float mortar = min(step(bf.x, 0.07) + step(bf.y, 0.12), 1.0);
+          vec3 brick = c * vec3(0.93, 0.83, 0.74) * (0.82 + 0.24 * winHash(floor(bc)));
+          c = mix(c, mix(brick, brick * 1.2, mortar), zone * 0.92);` : ''}
           float up = clamp(vMudN.y, 0.0, 1.0);
           c = mix(c, c * vec3(1.08, 1.05, 0.98), up * 0.6);                              // toits : un peu plus pâles et chauds
           diffuseColor.rgb = c;
@@ -122,7 +145,8 @@ function install() {
       }
       for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (m && m.isMeshStandardMaterial) mats.add(m);
     }
-    for (const m of mats) styleMaterial(m, { wobble: LEVEL !== 'low', octaves: LEVEL === 'low' ? 1 : 2 });
+    const CRACK = !/[?&]nocrack=1/.test(location.search);        // ?nocrack=1 : sans fissures ni briques à nu (comparaison)
+    for (const m of mats) styleMaterial(m, { wobble: LEVEL !== 'low', octaves: LEVEL === 'low' ? 1 : 2, crack: CRACK && LEVEL !== 'low' });
     console.log(`[Banco] ${bats.length} maillages de maisons stylisés (${verts} sommets, ${Math.round(performance.now() - t0)} ms) — qualité ${LEVEL}`);
   };
   if (M.addFrameHook) M.addFrameHook(() => { if (!done && ++tries % 30 === 0 && M.loaded) apply(); });

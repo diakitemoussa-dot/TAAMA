@@ -29,7 +29,7 @@ _gltfDir.setDRACOLoader(_draco);
 
 /* ---------- Personnage joueur (GLB animé, 3e personne) ---------- */
 import { heroUrl } from './hero.js?v=3';
-import { LABO } from './labo-position.js?v=2';
+import { LABO } from './labo-position.js?v=3';
 import { blackTransition } from './screen-fx.js?v=2';
 import { hideFirearms } from './weapon-hide.js?v=1';
 import * as Sniper from './sniper-cam.js?v=1';
@@ -780,6 +780,25 @@ const _camRay     = new THREE.Raycaster();
 /* ---------- Éclairage ---------- */
 let ambLight   = null;
 let pointLight = null;
+// Lumières du sanctuaire. Les (dés)activer avec `visible` change le NOMBRE de lumières de la scène : three.js recompile alors tous les shaders de la ville
+// (≈ 1 s de blocage à chaque entrée / sortie du mode). Sur les paliers mid/high elles restent donc allumées en permanence, à intensité 0 hors sanctuaire.
+// Palier low : ancien comportement (visible), pour ne pas payer une lumière de plus à chaque image.
+const SN_AMB = 0.08, SN_PT = 0.9;
+let _lightsPersistent = false;
+function _ensureLights() {
+  if (ambLight || !M || !M.scene) return;
+  try { _lightsPersistent = ((window.Quality && window.Quality.level) || 'mid') !== 'low'; } catch (_) { _lightsPersistent = true; }
+  ambLight   = new THREE.AmbientLight(0xffe8c0, _lightsPersistent ? 0 : SN_AMB);
+  pointLight = new THREE.PointLight(0xffd090, _lightsPersistent ? 0 : SN_PT, 12);
+  M.scene.add(ambLight); M.scene.add(pointLight);
+  ambLight.visible = pointLight.visible = _lightsPersistent;
+}
+function _snLights(on) {
+  if (!ambLight || !pointLight) return;
+  if (_lightsPersistent) { ambLight.visible = pointLight.visible = true; ambLight.intensity = on ? SN_AMB : 0; pointLight.intensity = on ? SN_PT : 0; }
+  else { ambLight.visible = pointLight.visible = on; ambLight.intensity = SN_AMB; pointLight.intensity = SN_PT; }
+  if (on) ambLight.color.set(0xffe8c0);
+}
 
 /* ---------- HUD ---------- */
 let hudAccum        = 0;
@@ -4212,8 +4231,7 @@ function endPilotHold() {
   _playerCurrentAction = '';
   if (_playerRoot) _playerRoot.visible = false;
   if (_dockedDrone) _attachDockedDrone();
-  if (ambLight)   ambLight.visible = false;
-  if (pointLight) pointLight.visible = false;
+  _snLights(false);
   _stopInsideSound();
 }
 
@@ -4255,8 +4273,7 @@ function returnDrone(pose) {
   hideHud();
   M.controls.enabled = false;
   document.querySelector('.mq-ui')?.classList.add('dg-hidden');
-  if (ambLight)   ambLight.visible = true;
-  if (pointLight) pointLight.visible = true;
+  _snLights(true);
   _camBlendIn = pose.cam ? { t: 0, pos: pose.cam.pos, quat: pose.cam.quat, fov: pose.cam.fov } : null;
   _updateThirdPersonCamera(0, true);
 
@@ -5415,13 +5432,8 @@ function enter() {
   try { window.GameMenu?.hide?.(); } catch (_) {}
   const gmMenu = document.getElementById('gmMenu');
   if (gmMenu) { gmMenu.classList.remove('on'); gmMenu.hidden = true; }
-  if (!ambLight) {
-    ambLight   = new THREE.AmbientLight(0xffe8c0, 0.08);
-    pointLight = new THREE.PointLight(0xffd090, 0.9, 12);
-    M.scene.add(ambLight); M.scene.add(pointLight);
-  }
-  ambLight.color.set(0xffe8c0); ambLight.intensity = 0.08;
-  ambLight.visible = true; pointLight.visible = true;
+  _ensureLights();
+  _snLights(true);
 
   buildColliders().then(() => {
     if (active && state === S_APPROACH) _refreshApproachEnd();
@@ -5534,8 +5546,7 @@ function exit() {
   resetEntreeScan();
   _clearDirMarkers();
   if (_markerImam) M.scene.remove(_markerImam);
-  if (ambLight)   { ambLight.color.set(0xffe8c0); ambLight.intensity = 0.08; ambLight.visible = false; }
-  if (pointLight)   pointLight.visible = false;
+  _snLights(false);
   hideHud();
   M.setGameUpdate(null);
   document.querySelector('.mq-ui')?.classList.remove('dg-hidden');
@@ -5578,7 +5589,33 @@ function _camLocal(boneName) {
   return M.camera.worldToLocal(b.getWorldPosition(new THREE.Vector3())).toArray();
 }
 
+/* Préchargement (appelé au repos par app/bvh-prewarm.js) : charge le personnage et compile ses shaders AVANT le clic sur « SANCTUAIRE ».
+   Sans cela, la première image du mode se figeait (lecture du GLB + compilation des shaders du personnage, de sa peau et de ses ombres). */
+let _preloaded = false;
+function preload() {
+  if (_preloaded || active) return;
+  _preloaded = true;
+  if (!M) M = window.MosqueScene;
+  if (!M || !M.renderer) return;
+  _ensureLights();                                                         // les lumières existent déjà (intensité 0) : leur ajout recompile la ville maintenant, au repos, pas au clic
+  if (_lightsPersistent && M.renderer.compileAsync) M.renderer.compileAsync(M.scene, M.camera).catch(() => {});   // recompilation de la ville avec la lumière en plus : en parallèle, sans bloquer
+  _loadPlayerModel();
+  let tries = 0;
+  const waitModel = () => {
+    if (active) return;
+    if (!_playerRoot) { if (++tries < 60) setTimeout(waitModel, 500); return; }
+    try {
+      const was = _playerRoot.visible;
+      _playerRoot.visible = true;                                          // compile() ne regarde que les objets visibles
+      if (M.renderer.compileAsync) M.renderer.compileAsync(M.scene, M.camera).catch(() => {}); else M.renderer.compile(M.scene, M.camera);
+      _playerRoot.visible = was;
+    } catch (e) { console.warn('[Sanctuaire] préchargement :', e && e.message); }
+  };
+  waitModel();
+}
+
 window.SanctuaryMode = {
+  preload,
   // nage (app/water-fx.js) : true tant que le joueur nage ; événement window « player:swim » { on }
   get swimming() { return _swimming; },
   get waterState() { return _waterState; },
@@ -5621,6 +5658,9 @@ window.SanctuaryMode = {
     setYaw: (y) => { playerYaw = y; },
     getYaw: () => playerYaw,
     setCameraYaw: (y) => { cameraYaw = y; },
+    getCameraYaw: () => cameraYaw,                                  // reprise de partie (app/resume-state.js) : orbite de la caméra
+    getPitch: () => playerPitch,
+    setPitch: (p) => { if (Number.isFinite(p)) playerPitch = Math.max(PLAYER_CAM_PITCH_MIN, Math.min(PLAYER_CAM_PITCH_MAX, p)); },
     snapCamera: () => { _camSnap = true; },
     joy: joyInput,
     colliders: () => colliders,

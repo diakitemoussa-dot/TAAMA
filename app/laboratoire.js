@@ -375,14 +375,14 @@ function sceneSVG() {
   let crest = 'M0 0 H1600 V34 ';
   for (let x = 1600; x > 0; x -= 64) crest += `L${x - 14} 34 L${x - 32} 14 L${x - 50} 34 `;
   crest += 'L0 34 Z';
-  const toron = (x, y, h = 26) => `<rect x="${x}" y="${y}" width="5" height="${h}" rx="2.5" fill="#6d4a30"/>`;
+  const toron = (x, y, h = 26) => `<rect x="${x}" y="${y}" width="5" height="${h}" rx="2.5" fill="#8a5f3d" stroke="#2a1a0f" stroke-width="1.6"/>`;
   let torons = '';
   for (let i = 0; i < 9; i++) torons += toron(18 + i * 11, 36 + (i % 2) * 5, 22 - (i % 3) * 4);
   for (let i = 0; i < 9; i++) torons += toron(1480 + i * 11, 36 + (i % 2) * 5, 22 - (i % 3) * 4);
   const pots = [0, 1, 2, 3, 4, 5, 6].map((i) =>
-    `<g transform="translate(${96 + i * 62} 482)"><path d="M-22 0 Q-26 -26 0 -34 Q26 -26 22 0 Z" fill="#b5593a"/><path d="M-22 0 Q-26 -26 0 -34 Q26 -26 22 0 Z" fill="url(#potShade)"/><ellipse cx="0" cy="-34" rx="9" ry="3" fill="#4a2616"/></g>`).join('');
+    `<g transform="translate(${96 + i * 62} 482)"><path d="M-22 0 Q-26 -26 0 -34 Q26 -26 22 0 Z" fill="#c9774a" stroke="#2a1a0f" stroke-width="2.2"/><path d="M-22 0 Q-26 -26 0 -34 Q26 -26 22 0 Z" fill="url(#potShade)"/><ellipse cx="0" cy="-34" rx="9" ry="3" fill="#4a2616" stroke="#2a1a0f" stroke-width="1.5"/></g>`).join('');
   const books = [0, 1, 2, 3, 4].map((i) =>
-    `<rect x="${480 + i * 16}" y="${448 - (i % 2) * 6}" width="13" height="${40 + (i % 2) * 6}" rx="2" fill="${['#2d6a8f', '#c9a24b', '#8f3d2d', '#3d7a4c', '#3b2616'][i]}"/>`).join('');
+    `<rect x="${480 + i * 16}" y="${448 - (i % 2) * 6}" width="13" height="${40 + (i % 2) * 6}" rx="2" stroke="#2a1a0f" stroke-width="2" fill="${['#9a6a3a', '#d4a94e', '#a8472f', '#7d7a45', '#5a3a1e'][i]}"/>`).join('');
   // silhouette de la Grande Mosquée : tracée d'après le modèle 3D du jeu (façade à trois tours, vue de face, projection orthographique), 180 points
   const mosque = `
     <g transform="translate(206 330)">
@@ -391,48 +391,48 @@ function sceneSVG() {
     </g>`;
   const monitor = (x, y, w, h, kind) => {
     let body = '';
-    if (kind === 0) body = `<polyline points="${x + 14},${y + h - 20} ${x + 50},${y + h - 54} ${x + 90},${y + h - 36} ${x + 130},${y + 34} ${x + 170},${y + 58} ${x + w - 14},${y + 22}" fill="none" stroke="#7fd0ff" stroke-width="3"/>
-      <polyline points="${x + 14},${y + h - 30} ${x + 70},${y + h - 24} ${x + 120},${y + h - 62} ${x + 190},${y + h - 40} ${x + w - 14},${y + h - 70}" fill="none" stroke="#f9d58b" stroke-width="2.5" opacity=".8"/>`;
-    else if (kind === 1) body = [0, 1, 2, 3, 4, 5, 6].map((i) => `<rect x="${x + 18 + i * 26}" y="${y + h - 18 - (14 + (i * 37) % 70)}" width="16" height="${14 + (i * 37) % 70}" fill="#4aa8ff" opacity=".85"/>`).join('');
-    else body = `<circle cx="${x + w / 2}" cy="${y + h / 2}" r="${h / 2 - 20}" fill="none" stroke="#7fd0ff" stroke-width="2.5"/><circle cx="${x + w / 2}" cy="${y + h / 2}" r="${h / 2 - 40}" fill="none" stroke="#f9d58b" stroke-width="2" stroke-dasharray="6 6"/><line x1="${x + w / 2}" y1="${y + h / 2}" x2="${x + w / 2 + 40}" y2="${y + h / 2 - 28}" stroke="#7fd0ff" stroke-width="3"/>`;
-    return `<g><rect x="${x - 10}" y="${y - 10}" width="${w + 20}" height="${h + 20}" rx="12" fill="#14181f" stroke="#3a4352" stroke-width="3"/>
+    if (kind === 0) body = `<polyline points="${x + 14},${y + h - 20} ${x + 50},${y + h - 54} ${x + 90},${y + h - 36} ${x + 130},${y + 34} ${x + 170},${y + 58} ${x + w - 14},${y + 22}" fill="none" stroke="#2a1a0f" stroke-width="3"/>
+      <polyline points="${x + 14},${y + h - 30} ${x + 70},${y + h - 24} ${x + 120},${y + h - 62} ${x + 190},${y + h - 40} ${x + w - 14},${y + h - 70}" fill="none" stroke="#a23a22" stroke-width="2.5" opacity=".85" stroke-dasharray="6 5"/>`;
+    else if (kind === 1) body = [0, 1, 2, 3, 4, 5, 6].map((i) => `<rect x="${x + 18 + i * 26}" y="${y + h - 18 - (14 + (i * 37) % 70)}" width="16" height="${14 + (i * 37) % 70}" fill="#b9803f" stroke="#2a1a0f" stroke-width="1.6" opacity=".95"/>`).join('');
+    else body = `<circle cx="${x + w / 2}" cy="${y + h / 2}" r="${h / 2 - 20}" fill="none" stroke="#2a1a0f" stroke-width="2.5"/><circle cx="${x + w / 2}" cy="${y + h / 2}" r="${h / 2 - 40}" fill="none" stroke="#a23a22" stroke-width="2" stroke-dasharray="6 6"/><line x1="${x + w / 2}" y1="${y + h / 2}" x2="${x + w / 2 + 40}" y2="${y + h / 2 - 28}" stroke="#2a1a0f" stroke-width="3"/>`;
+    return `<g><rect x="${x - 10}" y="${y - 10}" width="${w + 20}" height="${h + 20}" rx="12" fill="#8a5f3d" stroke="#2a1a0f" stroke-width="4"/>
       <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="url(#screenG)"/>${body}
       <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="url(#scan)" opacity=".5"/></g>`;
   };
   const alcove = (cx, cy, id) => `
     <g id="${id}" transform="translate(${cx} ${cy})">
-      <polygon points="0,-104 90,-52 90,52 0,104 -90,52 -90,-52" fill="#12161d" stroke="#c9a24b" stroke-width="5"/>
-      <polygon points="0,-88 76,-44 76,44 0,88 -76,44 -76,-44" fill="url(#alcoveG)" stroke="#1e90ff" stroke-width="2.5" opacity=".95"/>
-      <polygon points="0,-62 54,-31 54,31 0,62 -54,31 -54,-31" fill="none" stroke="#9fd4ff" stroke-width="1.5" stroke-dasharray="4 7" class="lab-alc-ring"/>
+      <polygon points="0,-104 90,-52 90,52 0,104 -90,52 -90,-52" fill="#8a5f3d" stroke="#2a1a0f" stroke-width="5"/>
+      <polygon points="0,-88 76,-44 76,44 0,88 -76,44 -76,-44" fill="url(#alcoveG)" stroke="#2a1a0f" stroke-width="3"/>
+      <polygon points="0,-62 54,-31 54,31 0,62 -54,31 -54,-31" fill="none" stroke="#a23a22" stroke-width="2.2" stroke-dasharray="4 7" class="lab-alc-ring"/>
     </g>`;
 
   return `
   <svg class="lab-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
     <defs>
-      <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#523829"/><stop offset=".6" stop-color="#3b2a21"/><stop offset="1" stop-color="#271a14"/></linearGradient>
-      <linearGradient id="benchG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a5f3d"/><stop offset=".08" stop-color="#6d4a30"/><stop offset="1" stop-color="#2d1f16"/></linearGradient>
-      <linearGradient id="metalG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c3340"/><stop offset=".5" stop-color="#1c212b"/><stop offset="1" stop-color="#12161d"/></linearGradient>
-      <linearGradient id="screenG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#103756"/><stop offset="1" stop-color="#07131f"/></linearGradient>
+      <linearGradient id="wallG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9d6ac"/><stop offset=".6" stop-color="#dcc28f"/><stop offset="1" stop-color="#c9a974"/></linearGradient>
+      <linearGradient id="benchG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b98a5a"/><stop offset=".08" stop-color="#a77a4c"/><stop offset="1" stop-color="#8a5f3d"/></linearGradient>
+      <linearGradient id="metalG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c79a62"/><stop offset=".5" stop-color="#b98a52"/><stop offset="1" stop-color="#a47840"/></linearGradient>
+      <linearGradient id="screenG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe0b8"/><stop offset="1" stop-color="#e2cb9a"/></linearGradient>
       <linearGradient id="potShade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".25"/><stop offset=".4" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></linearGradient>
       <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6c88d"/><stop offset="1" stop-color="#c9a46a"/></linearGradient>
       <radialGradient id="lampGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd98a" stop-opacity=".7"/><stop offset=".5" stop-color="#ffb347" stop-opacity=".22"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
-      <radialGradient id="blueGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#3aa0ff" stop-opacity=".55"/><stop offset="1" stop-color="#3aa0ff" stop-opacity="0"/></radialGradient>
-      <radialGradient id="alcoveG" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#2b8fe6"/><stop offset=".45" stop-color="#0d3556"/><stop offset="1" stop-color="#050b12"/></radialGradient>
-      <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.5" fill="#000" opacity=".35"/></pattern>
-      <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .1  0 0 0 0 .06  0 0 0 0 .03  0 0 0 .55 0"/></filter>
+      <radialGradient id="blueGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f6d58a" stop-opacity=".5"/><stop offset="1" stop-color="#f6d58a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="alcoveG" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#f3e6c2"/><stop offset=".55" stop-color="#e0c78f"/><stop offset="1" stop-color="#b98a52"/></radialGradient>
+      <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><line x1="0" y1="4" x2="4" y2="0" stroke="#5a3a1e" stroke-width=".6" opacity=".5"/></pattern>
+      <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .22  0 0 0 0 .1  0 0 0 .5 0"/></filter>
       <filter id="blur18"><feGaussianBlur stdDeviation="18"/></filter>
       <filter id="blur6"><feGaussianBlur stdDeviation="6"/></filter>
     </defs>
 
     <rect width="1600" height="900" fill="url(#wallG)"/>
     <rect width="1600" height="900" filter="url(#grain)" opacity=".45"/>
-    <g opacity=".13" stroke="#000" stroke-width="2"><line x1="0" y1="210" x2="1600" y2="210"/><line x1="0" y1="420" x2="1600" y2="420"/></g>
-    <path d="${crest}" fill="#241710"/>${torons}
+    <g opacity=".3" stroke="#5a3a1e" stroke-width="2" stroke-dasharray="14 9"><line x1="0" y1="210" x2="1600" y2="210"/><line x1="0" y1="420" x2="1600" y2="420"/></g>
+    <path d="${crest}" fill="#a77a4c" stroke="#2a1a0f" stroke-width="3" stroke-linejoin="round"/>${torons}
 
     <!-- tableaux de recherche de Tapama : carte de Djenné et plan de la salle de prière -->
     <g transform="translate(372 -6)">
     <g>
-      <rect x="62" y="108" width="296" height="260" rx="10" fill="#2a1a12" stroke="#c9a24b" stroke-width="4"/>
+      <rect x="62" y="108" width="296" height="260" rx="10" fill="#8a5f3d" stroke="#2a1a0f" stroke-width="4"/>
       <rect x="76" y="122" width="268" height="232" rx="4" fill="url(#paper)"/>
       <!-- relief du papier : plis -->
       <g stroke="#7a5a30" stroke-width="1" opacity=".18"><line x1="210" y1="122" x2="210" y2="354"/><line x1="76" y1="238" x2="344" y2="238"/></g>
@@ -461,7 +461,7 @@ function sceneSVG() {
       <g transform="translate(92 348)" stroke="#5a3a1e" stroke-width="1.5"><path d="M0 0 H44 M0 -3 V3 M22 -2 V2 M44 -3 V3"/><text x="22" y="-5" text-anchor="middle" stroke="none" font-family="Rubik,sans-serif" font-size="6.5" font-weight="700" fill="#5a3a1e">500 m</text></g>
     </g>
     <g>
-      <rect x="392" y="130" width="170" height="150" rx="8" fill="#2a1a12" stroke="#7a5a3a" stroke-width="3"/>
+      <rect x="392" y="130" width="170" height="150" rx="8" fill="#8a5f3d" stroke="#2a1a0f" stroke-width="3"/>
       <rect x="402" y="140" width="150" height="130" rx="3" fill="#d9bc86"/>
       <!-- plan de la salle de prière : cour ouverte à gauche, salle couverte (champ de piliers) à droite, mur de la qibla et trois minarets -->
       <defs><pattern id="labPillars" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.5" fill="#5a3418"/></pattern></defs>
@@ -478,7 +478,7 @@ function sceneSVG() {
     </g>
     </g>
     <!-- étagère aux canaris -->
-    <rect x="60" y="486" width="540" height="14" rx="4" fill="#6d4a30"/><rect x="60" y="498" width="540" height="6" fill="#241710" opacity=".6"/>
+    <rect x="60" y="486" width="540" height="14" rx="4" fill="#a77a4c" stroke="#2a1a0f" stroke-width="3"/><rect x="60" y="498" width="540" height="6" fill="#2a1a0f" opacity=".35"/>
     ${pots}${books}
 
     <!-- écrans à droite -->
@@ -486,36 +486,36 @@ function sceneSVG() {
     ${monitor(1080, 120, 250, 150, 0)}
     ${monitor(1370, 120, 170, 150, 2)}
     ${monitor(1120, 330, 210, 120, 1)}
-    <rect x="1370" y="330" width="170" height="120" rx="6" fill="#0c1a2a" stroke="#3a4352" stroke-width="3"/>
-    <g fill="#4aa8ff" opacity=".7">${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="1384" y="${346 + i * 17}" width="${60 + (i * 41) % 90}" height="6" rx="3"/>`).join('')}</g>
+    <rect x="1370" y="330" width="170" height="120" rx="6" fill="#e9d6ac" stroke="#2a1a0f" stroke-width="3"/>
+    <g fill="#5a3a1e" opacity=".75">${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="1384" y="${346 + i * 17}" width="${60 + (i * 41) % 90}" height="6" rx="3"/>`).join('')}</g>
 
     <!-- lampe suspendue -->
     <g transform="translate(560 0)"><ellipse cx="480" cy="360" rx="480" ry="360" fill="url(#lampGlow)"/>
-    <line x1="470" y1="34" x2="470" y2="86" stroke="#241710" stroke-width="4"/>
-    <path d="M430 118 Q470 70 510 118 Z" fill="#c9a24b"/><ellipse cx="470" cy="120" rx="40" ry="6" fill="#ffe6a8"/></g>
+    <line x1="470" y1="34" x2="470" y2="86" stroke="#2a1a0f" stroke-width="4"/>
+    <path d="M430 118 Q470 70 510 118 Z" fill="#d4a94e" stroke="#2a1a0f" stroke-width="3"/><ellipse cx="470" cy="120" rx="40" ry="6" fill="#ffe6a8"/></g>
 
     <!-- établi -->
     <rect x="0" y="690" width="1600" height="210" fill="url(#benchG)"/>
-    <rect x="0" y="690" width="1600" height="7" fill="#b98a5a" opacity=".6"/>
-    <g opacity=".1" stroke="#000" stroke-width="2">${[0, 1, 2, 3, 4, 5].map((i) => `<line x1="0" y1="${730 + i * 34}" x2="1600" y2="${730 + i * 34}"/>`).join('')}</g>
+    <rect x="0" y="690" width="1600" height="6" fill="#2a1a0f"/>
+    <g opacity=".28" stroke="#2a1a0f" stroke-width="2" stroke-dasharray="40 14">${[0, 1, 2, 3, 4, 5].map((i) => `<line x1="0" y1="${730 + i * 34}" x2="1600" y2="${730 + i * 34}"/>`).join('')}</g>
     <!-- ordinateur de Tapama -->
-    <g transform="translate(1240 628)"><path d="M-20 62 L0 -4 H180 L200 62 Z" fill="#1d232d" stroke="#3a4352" stroke-width="3"/><rect x="6" y="-110" width="168" height="106" rx="8" fill="#14181f" stroke="#3a4352" stroke-width="3"/><rect x="14" y="-102" width="152" height="90" rx="4" fill="url(#screenG)"/><g fill="#9fd4ff" opacity=".8">${[0, 1, 2, 3, 4].map((i) => `<rect x="24" y="${-92 + i * 16}" width="${50 + (i * 31) % 80}" height="5" rx="2.5"/>`).join('')}</g></g>
+    <g transform="translate(1240 628)"><path d="M-20 62 L0 -4 H180 L200 62 Z" fill="#a77a4c" stroke="#2a1a0f" stroke-width="3.5"/><rect x="6" y="-110" width="168" height="106" rx="8" fill="#8a5f3d" stroke="#2a1a0f" stroke-width="3.5"/><rect x="14" y="-102" width="152" height="90" rx="4" fill="url(#screenG)"/><g fill="#5a3a1e" opacity=".7">${[0, 1, 2, 3, 4].map((i) => `<rect x="24" y="${-92 + i * 16}" width="${50 + (i * 31) % 80}" height="5" rx="2.5"/>`).join('')}</g></g>
     <!-- tasse, carnet -->
-    <g transform="translate(1000 676)"><rect x="-17" y="-26" width="34" height="30" rx="6" fill="#e8d7b0"/><path d="M17 -18 q14 4 0 16" fill="none" stroke="#e8d7b0" stroke-width="5"/><path d="M-6 -34 q4 -8 0 -14 M6 -34 q4 -8 0 -14" stroke="#fff" stroke-width="2.5" fill="none" opacity=".4"/></g>
-    <g transform="translate(110 706) rotate(-6)"><rect width="150" height="96" rx="6" fill="#e9dcc0"/><g stroke="#8b6b3d" stroke-width="2" opacity=".7"><line x1="14" y1="24" x2="130" y2="24"/><line x1="14" y1="44" x2="110" y2="44"/><line x1="14" y1="64" x2="124" y2="64"/></g></g>
+    <g transform="translate(1000 676)"><rect x="-17" y="-26" width="34" height="30" rx="6" fill="#efe0b8" stroke="#2a1a0f" stroke-width="2.5"/><path d="M17 -18 q14 4 0 16" fill="none" stroke="#2a1a0f" stroke-width="5"/><path d="M-6 -34 q4 -8 0 -14 M6 -34 q4 -8 0 -14" stroke="#5a3a1e" stroke-width="2.5" fill="none" opacity=".5"/></g>
+    <g transform="translate(110 706) rotate(-6)"><rect width="150" height="96" rx="6" fill="#f1e4c0" stroke="#2a1a0f" stroke-width="2.5"/><g stroke="#5a3a1e" stroke-width="2" opacity=".7"><line x1="14" y1="24" x2="130" y2="24"/><line x1="14" y1="44" x2="110" y2="44"/><line x1="14" y1="64" x2="124" y2="64"/></g></g>
 
     <!-- machine centrale -->
     <ellipse cx="700" cy="560" rx="330" ry="220" fill="url(#blueGlow)" opacity=".5"/>
     <g>
-      <rect x="400" y="372" width="620" height="336" rx="30" fill="url(#metalG)" stroke="#c9a24b" stroke-width="5"/>
-      <rect x="418" y="388" width="584" height="46" rx="14" fill="#0b0f15" stroke="#3a4352" stroke-width="2"/>
-      <g id="lab-lights">${[0, 1, 2].map((i) => `<circle class="lab-led" data-i="${i}" cx="${640 + i * 70}" cy="411" r="10" fill="#3a1713" stroke="#6a2a22" stroke-width="2"/>`).join('')}</g>
-      <text x="476" y="418" font-family="Rubik,sans-serif" font-size="15" font-weight="700" fill="#c9a24b" letter-spacing="4">TAPAMA·LAB</text>
-      <rect x="880" y="398" width="96" height="26" rx="6" fill="#06101a"/><g fill="#4aa8ff">${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${886 + i * 15}" y="${418 - (5 + (i * 7) % 14)}" width="9" height="${5 + (i * 7) % 14}"/>`).join('')}</g>
+      <rect x="400" y="372" width="620" height="336" rx="30" fill="url(#metalG)" stroke="#2a1a0f" stroke-width="6"/>
+      <rect x="418" y="388" width="584" height="46" rx="14" fill="#5a3a1e" stroke="#2a1a0f" stroke-width="3"/>
+      <g id="lab-lights">${[0, 1, 2].map((i) => `<circle class="lab-led" data-i="${i}" cx="${640 + i * 70}" cy="411" r="10" fill="#6a3a22" stroke="#2a1a0f" stroke-width="3"/>`).join('')}</g>
+      <text x="476" y="418" font-family="Rubik,sans-serif" font-size="15" font-weight="700" fill="#f3e6c2" letter-spacing="4">TAPAMA·LAB</text>
+      <rect x="880" y="398" width="96" height="26" rx="6" fill="#efe0b8" stroke="#2a1a0f" stroke-width="2.5"/><g fill="#5a3a1e">${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${886 + i * 15}" y="${418 - (5 + (i * 7) % 14)}" width="9" height="${5 + (i * 7) % 14}"/>`).join('')}</g>
       ${alcove(560, 560, 'lab-alc1')}
       ${alcove(840, 560, 'lab-alc2')}
-      <g fill="none" stroke="#3a4352" stroke-width="10" stroke-linecap="round"><path d="M410 650 H380 V560"/><path d="M1010 650 H1040 V560"/></g>
-      <rect x="474" y="676" width="472" height="10" rx="5" fill="#0b0f15"/>
+      <g fill="none" stroke="#5a3a1e" stroke-width="10" stroke-linecap="round"><path d="M410 650 H380 V560"/><path d="M1010 650 H1040 V560"/></g>
+      <rect x="474" y="676" width="472" height="10" rx="5" fill="#5a3a1e" stroke="#2a1a0f" stroke-width="2"/>
     </g>
   </svg>`;
 }
@@ -569,7 +569,7 @@ class Annule extends Error {}
 function ensureCss() {
   if (cssPromise) return cssPromise;
   cssPromise = new Promise((resolve) => {
-    const href = new URL('../styles/laboratoire.css', import.meta.url).href + '?v=12';
+    const href = new URL('../styles/laboratoire.css', import.meta.url).href + '?v=14';
     let link = [...document.querySelectorAll('link[rel="stylesheet"]')].find((l) => /laboratoire\.css/.test(l.getAttribute('href') || ''));
     if (link) { resolve(); return; }
     link = document.createElement('link');
@@ -597,16 +597,16 @@ function buildUI(stage) {
       ${sceneSVG()}
       <div class="lab-slot" id="labSlot" aria-hidden="true"></div>
       <div class="lab-device" id="labDevice" tabindex="-1" aria-hidden="true">
-        <svg viewBox="0 0 100 100"><polygon points="50,4 91,27 91,73 50,96 9,73 9,27" fill="#c9a24b" stroke="#f9d58b" stroke-width="3"/>
-        <polygon points="50,16 80,33 80,67 50,84 20,67 20,33" fill="#0d2238" stroke="#1e90ff" stroke-width="2"/>
-        <path d="M50 28 V50 L66 60 M50 50 L34 60 M50 50 V72" fill="none" stroke="#7fd0ff" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="50" cy="50" r="6" fill="#9fd4ff"/></svg>
+        <svg viewBox="0 0 100 100"><polygon points="50,4 91,27 91,73 50,96 9,73 9,27" fill="#d4a94e" stroke="#2a1a0f" stroke-width="4" stroke-linejoin="round"/>
+        <polygon points="50,16 80,33 80,67 50,84 20,67 20,33" fill="#efe0b8" stroke="#2a1a0f" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M50 28 V50 L66 60 M50 50 L34 60 M50 50 V72" fill="none" stroke="#a23a22" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="50" cy="50" r="6" fill="#a23a22" stroke="#2a1a0f" stroke-width="2"/></svg>
       </div>
       <div class="lab-device is-fixed" id="labDevice1" hidden aria-hidden="true">
-        <svg viewBox="0 0 100 100"><polygon points="50,4 91,27 91,73 50,96 9,73 9,27" fill="#c9a24b" stroke="#f9d58b" stroke-width="3"/>
-        <polygon points="50,16 80,33 80,67 50,84 20,67 20,33" fill="#0d2238" stroke="#1e90ff" stroke-width="2"/>
-        <path d="M50 28 V50 L66 60 M50 50 L34 60 M50 50 V72" fill="none" stroke="#7fd0ff" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="50" cy="50" r="6" fill="#9fd4ff"/></svg>
+        <svg viewBox="0 0 100 100"><polygon points="50,4 91,27 91,73 50,96 9,73 9,27" fill="#d4a94e" stroke="#2a1a0f" stroke-width="4" stroke-linejoin="round"/>
+        <polygon points="50,16 80,33 80,67 50,84 20,67 20,33" fill="#efe0b8" stroke="#2a1a0f" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M50 28 V50 L66 60 M50 50 L34 60 M50 50 V72" fill="none" stroke="#a23a22" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="50" cy="50" r="6" fill="#a23a22" stroke="#2a1a0f" stroke-width="2"/></svg>
       </div>
       <div class="lab-holo" id="labHolo" hidden>
         <div class="lab-beam"></div>
@@ -652,7 +652,7 @@ function buildUI(stage) {
     const li = el('li', 'lab-lock');
     li.dataset.i = i;
     li.setAttribute('aria-label', `${t('Verrou')} ${i + 1} : ${t('fermé')}`);
-    li.innerHTML = '<svg viewBox="0 0 24 28" width="26" height="30"><path class="shackle" d="M6 12 V8 a6 6 0 0 1 12 0 V12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="3" y="12" width="18" height="14" rx="3.5" fill="currentColor"/><circle cx="12" cy="19" r="2.2" fill="#1b1410"/></svg>';
+    li.innerHTML = '<svg viewBox="0 0 24 28" width="26" height="30"><path class="shackle" d="M6 12 V8 a6 6 0 0 1 12 0 V12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="3" y="12" width="18" height="14" rx="3.5" fill="currentColor"/><circle cx="12" cy="19" r="2.2" fill="#efe0b8"/></svg>';
     ui.locks.appendChild(li);
   }
   // positions des alvéoles / du dispositif, en % de la scène 1600×900
@@ -868,6 +868,10 @@ function renderEnigme(e, n, total) {
   input.setAttribute('aria-label', t('Ta réponse'));
   input.placeholder = t(e.kind === 'nombre' ? 'Un nombre…' : 'Un mot…');
   if (e.kind === 'nombre') input.inputMode = 'numeric';
+  const DRAFT = 'taama.lab.draft';                                                    // reprise : ce que le joueur avait déjà tapé revient tel quel
+  const saveDraft = () => store(DRAFT, JSON.stringify({ s: S.stage, i: e.index, v: input.value }));
+  try { const d = JSON.parse(load(DRAFT) || 'null'); if (d && d.s === S.stage && d.i === e.index && typeof d.v === 'string') input.value = d.v.slice(0, 40); } catch (_) { /* brouillon illisible : ignoré */ }
+  input.addEventListener('input', saveDraft);
   if (window.matchMedia && matchMedia('(pointer: coarse)').matches) input.inputMode = 'none';   // tactile : clavier du labo
   const ok = el('button', 'lab-btn lab-gold lab-valider', 'Valider');
   ok.type = 'button';
@@ -888,7 +892,7 @@ function renderEnigme(e, n, total) {
       if (k === '⌫') input.value = input.value.slice(0, -1);
       else if (k === '↵') { submit(); return; }
       else if (input.value.length < input.maxLength) input.value += k;
-      sfx.key(0.04);
+      saveDraft(); sfx.key(0.04);
     });
     pad.appendChild(b);
   }
@@ -1030,6 +1034,7 @@ async function runEnigme(e, n, total) {
   say('souriante', e.succes);
   S.solved.push(e.index);
   store(`taama.lab${S.stage}.q`, S.solved.length);
+  store('taama.lab.draft', '');
   window.dispatchEvent(new CustomEvent('lab:enigme-resolue', { detail: { stage: S.stage, index: e.index } }));
   await pause(2600);
   if (e.apres && n < total) { say(e.apres.mood, e.apres.text); await pause(2600); }
@@ -1418,13 +1423,14 @@ async function scene(stage, onDone) {
     list.slice(0, resume).forEach((e) => markLock(e.index, true));
 
     await pause(500);
-    if (resume === 0) {
+    const placedBefore = load(`taama.lab${stage}.placed`) === '1';        // reprise après une sortie du jeu : le dispositif est déjà posé, on ne rejoue pas l'introduction
+    if (resume === 0 && !placedBefore) {
       await dialogue(`intro${stage}`, stage === 1 ? LIGNES.intro1 : LIGNES.intro2);
-      if (stage === 1) { say(MSG.placer.mood, MSG.placer.text); await phasePlacement(); }
+      if (stage === 1) { say(MSG.placer.mood, MSG.placer.text); await phasePlacement(); store(`taama.lab${stage}.placed`, '1'); }
       else {                                                       // stade 2 : le dispositif se pose tout seul (plus de glisser / bouton « Placer »)
         ui.device.classList.add('is-seated'); ui.device.style.left = ui.slot.style.left; ui.device.style.top = ui.slot.style.top;
         root.classList.add('is-armed');
-        S.placed = true;
+        S.placed = true; store(`taama.lab${stage}.placed`, '1');
       }
     } else {
       ui.device.classList.add('is-seated'); ui.device.style.left = ui.slot.style.left; ui.device.style.top = ui.slot.style.top;
@@ -1447,7 +1453,7 @@ async function scene(stage, onDone) {
 
     guard();
     store(`taama.lab${stage}`, 'done');
-    store(`taama.lab${stage}.q`, 3);
+    store(`taama.lab${stage}.q`, 3); store(`taama.lab${stage}.placed`, ''); store('taama.lab.draft', '');
     if (stage === 2) store('taama.revelation', '1');
     window.dispatchEvent(new CustomEvent('lab:done', { detail: { stage } }));
     cleanup(myRun);
