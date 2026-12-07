@@ -26,7 +26,9 @@
     /* traits fins des cadres existants : plus francs, couleur d'encre */
     "[style*=\"border:1px solid\"]{border-width:2px !important}",
     /* texte clair sur fond sombre : léger liseré d'encre pour la lisibilité (comme un titre dessiné) */
-    "h1,h2,h3,[class*=title],[class*=name]{text-shadow:1.5px 1.5px 0 " + INK + ",-1px -1px 0 rgba(29,18,9,.6)}",
+    "h1,h2,h3{text-shadow:1px 1px 0 rgba(29,18,9,.55)}",
+    /* texte sombre sur fond clair (boutons dorés, cartes claires) : aucune ombre, elle le rendait presque illisible */
+    "button,button *,.btn,.btn *,[role=button],[role=button] *{text-shadow:none !important}",
     /* barres de progression / curseurs : trait d'encre */
     "[role=progressbar],progress,[class*=bar]:not([class*=toolbar]){outline:2px solid " + INK + ";outline-offset:-1px}",
     /* focus visible : trait de crayon épais */
@@ -36,7 +38,7 @@
   // filtre de tremblement du trait (léger : ~1,3 px de déplacement) — défini une fois par arbre DOM car les url(#id) y sont locales
   var WOBBLE = '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false">' +
     '<filter id="ink-wobble" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/>' +
-    '<feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter></svg>';
+    '<feDisplacementMap in="SourceGraphic" in2="n" scale="1.3" xChannelSelector="R" yChannelSelector="G"/></filter></svg>';
 
   function addTo(root, isShadow) {
     try {

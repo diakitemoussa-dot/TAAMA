@@ -16,7 +16,7 @@
    translateTree / observeDocument), donc testable sous Node.
    ========================================================== */
 
-import { EN } from './i18n-en.js?v=30';
+import { EN } from './i18n-en.js?v=31';
 
 export const LANGS = ['fr', 'en'];
 let lang = 'fr';

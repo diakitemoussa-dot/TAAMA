@@ -3486,6 +3486,7 @@ const DRONE_N_POS           = new THREE.Vector3(
 );
 
 let _vehicleCtl = null;                // contrôleur du véhicule (voir window.SanctuaryMode.vehicle)
+const _ctls = [];                      // tous les contrôleurs enregistrés (voiture : app/vehicle.js, pirogues : app/pirogues.js)
 let _sanctuaryDroneN        = null;   // { group, model, mixer, baseQuat, emitter }
 let _sanctuaryDroneNLoading = false;
 let _droneNLaser            = null;   // effets de tir (balles traçantes, flash bouche, impact, étincelles)
@@ -5644,7 +5645,12 @@ window.SanctuaryMode = {
   playerPosition: () => (active ? playerPos : null),
   // interface du véhicule (app/vehicle.js) : le contrôleur { active(), tick(dt) } remplace tickFPS tant qu'il est actif
   vehicle: {
-    setController: (c) => { _vehicleCtl = c; },
+    // plusieurs contrôleurs possibles (voiture, pirogue…) : celui qui est actif pilote le joueur et la caméra
+    setController: (c) => {
+      if (!c) return;
+      if (!_ctls.includes(c)) _ctls.push(c);
+      _vehicleCtl = { active: () => _ctls.some((x) => x.active()), tick: (dt) => { const a = _ctls.find((x) => x.active()); if (a) a.tick(dt); } };
+    },
     pos: playerPos,
     root: () => _playerRoot,
     play: (name, opts) => _playAction(name, opts),

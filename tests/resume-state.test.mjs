@@ -38,3 +38,11 @@ test('orientation : angle de caméra et inclinaison conservés ; anciens instant
   const old = sanitizeSnapshot(ok, now);
   assert.equal(old.camYaw, ok.yaw); assert.equal(old.pitch, null);
 });
+
+test('labo : rouvert seulement si l\'instantané le dit (lab 1 ou 2), sinon 0', () => {
+  assert.equal(sanitizeSnapshot(ok, now).lab, 0);                       // ancien instantané ou joueur dans le monde : pas de labo
+  assert.equal(sanitizeSnapshot({ ...ok, lab: 1 }, now).lab, 1);
+  assert.equal(sanitizeSnapshot({ ...ok, lab: 2 }, now).lab, 2);
+  assert.equal(sanitizeSnapshot({ ...ok, lab: 7 }, now).lab, 0);
+  assert.equal(sanitizeSnapshot({ ...ok, lab: 'open' }, now).lab, 0);
+});

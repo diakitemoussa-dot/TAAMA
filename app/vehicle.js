@@ -783,7 +783,7 @@ function cargoTick(dt, speed, yaw) {
 /* ---------- Guidage au sol : chevrons jaunes qui défilent sur la route à suivre (conduite seulement) ---------- */
 const RC = { n: 12, step: 9 };                 // 12 chevrons espacés de 9 m
 let chevrons = null;
-const chevronMat = new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, toneMapped: false, side: THREE.DoubleSide });
+const chevronMat = new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, toneMapped: false, side: THREE.DoubleSide });   // plus fort que le ruban des routes (-2) : les chevrons restent AU-DESSUS
 const chevronGeo = (() => {
   const s = new THREE.Shape();
   s.moveTo(-1.1, -0.2); s.lineTo(0, 0.9); s.lineTo(1.1, -0.2); s.lineTo(1.1, -0.7); s.lineTo(0, 0.0); s.lineTo(-1.1, -0.7); s.closePath();
@@ -796,6 +796,7 @@ function ensureChevrons() {
     const m = new THREE.Mesh(chevronGeo, chevronMat);
     m.rotation.order = 'YXZ'; m.rotation.x = -Math.PI / 2; m.visible = false;
     m.raycast = () => {}; m.frustumCulled = false;
+    m.renderOrder = 5;                                   // dessinés après le ruban de terre des routes (renderOrder 1, app/road-trace.js), sinon il les recouvre
     M.scene.add(m); chevrons.push(m);
   }
 }
@@ -826,7 +827,7 @@ function tickChevrons() {
     const p = CM.realToGame(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
     const pa = CM.realToGame(a[0], a[1]), pb = CM.realToGame(b[0], b[1]);
     const gy = groundAt(p.x, pos.y + 2, p.z);
-    m.position.set(p.x, (gy !== null ? gy : pos.y) + 0.06, p.z);
+    m.position.set(p.x, (gy !== null ? gy : pos.y) + 0.1, p.z);
     m.rotation.y = Math.atan2(-(pb.x - pa.x), -(pb.z - pa.z));   // le sommet du chevron pointe vers l'avant du trajet
     m.visible = true;
   }

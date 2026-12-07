@@ -30,7 +30,7 @@ import { blackTransition, isMenuScreen, BLACK_MS } from './screen-fx.js?v=2';
 import * as P from './player-profile.js?v=2';
 import * as I18n from './i18n.js?v=3';
 import { t, translateTree } from './i18n.js?v=3';
-import { EN } from './i18n-en.js?v=30';
+import { EN } from './i18n-en.js?v=31';
 import { sendProfile, deviceLabel } from './player-sync.js?v=6';
 import { SEQUENCES } from './tapama-core.js?v=4';
 import { attachCharacter, rotateCharacter, releaseCharacter } from './character-viewer.js?v=14';
@@ -132,6 +132,7 @@ function fit() {
 
 const BASE_CSS = `
 :host([data-contrast]) *{text-shadow:0 0 2px rgba(0,0,0,.95),0 0 9px rgba(0,0,0,.65)}
+:host([data-contrast]) button,:host([data-contrast]) button *,:host([data-contrast]) .btn,:host([data-contrast]) .btn *{text-shadow:none}
 :host{display:block}
 [data-act],[tabindex],label[data-confirm]{cursor:pointer}
 /* petit écran : les textes agrandis peuvent dépasser la scène 1440 × 810 -> l'écran défile verticalement (au doigt) au lieu d'être coupé */
@@ -940,7 +941,7 @@ function startLoading() {
   function paint() {
     bindAll(r, {
       loadPct: `${Math.round(pct)} %`,
-      loadLabel: t(pct >= 100 ? 'Prêt !' : 'Chargement de la maquette de Djenné…'),
+      loadLabel: t(pct >= 100 ? 'Prêt !' : (stageLabel || 'Chargement de la maquette de Djenné…')),
     });
     $$(r, '[data-bind-width="loadPct"]').forEach((e) => { e.style.width = `${pct}%`; });
     paintSteps();
@@ -977,7 +978,8 @@ function startLoading() {
     const p = needIntro ? scenePct * (1 - VIDEO_PCT_SHARE) + videoPct * VIDEO_PCT_SHARE : scenePct;
     pct = Math.max(pct, Math.min(100, p));
   };
-  const onPct = (e) => { scenePct = Math.max(scenePct, e.detail.pct); syncPct(); };
+  let stageLabel = '';
+  const onPct = (e) => { scenePct = Math.max(scenePct, e.detail.pct); if (e.detail.label) stageLabel = e.detail.label; syncPct(); };
   window.addEventListener('mosque:loading', onPct);
 
   scr.cleanup = () => { finished = true; clearInterval(tipTimer); clearInterval(slideTimer); window.removeEventListener('mosque:loading', onPct); };
@@ -991,7 +993,7 @@ function startLoading() {
     while (!finished) {
       const now = performance.now();
       const elapsed = now - t0;
-      const ready = window.MosqueScene && window.MosqueScene.loaded;
+      const ready = window.MosqueScene && window.MosqueScene.loaded && window.MosqueScene.warm;     // chargée ET shaders préchauffés (pas de saccade au premier regard)
       if (ready) { scenePct = 100; if (sceneReadyAt === null) sceneReadyAt = now; }
       // vidéo d'intro : prête (ou en échec : lecture en streaming), ou délai dépassé
       const videoOk = !needIntro || introPre.state !== 'loading' || (sceneReadyAt !== null && now - sceneReadyAt > VIDEO_WAIT_MS);

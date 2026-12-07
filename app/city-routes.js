@@ -25,7 +25,7 @@ export const WET_COST = [0, 0.25, 2.0];
 
 /* Bâtiments : grille (cellules de `cell` m, repère réel) des murs de la ville, fournie par assets/data/bati-djenne.json.
    Un tronçon qui traverse une cellule de mur n'est pas praticable : l'itinéraire contourne les bâtiments. */
-export function createRouter(data, blocked = null) {
+export function createRouter(data, blocked = null, SHORTCUTS = true) {
   const N = data.n, adj = Array.from({ length: N.length }, () => []);
   const WCELL = blocked ? blocked.cell : 4, WALLS = blocked ? blocked.set : null;
   const wallAt = (e, n) => WALLS !== null && WALLS.has(Math.floor(e / WCELL) + "," + Math.floor(n / WCELL));
@@ -45,6 +45,53 @@ export function createRouter(data, blocked = null) {
     adjFull[a].push([b, d, cls]); adjFull[b].push([a, d, cls]);
     if (WALLS !== null && !clearLine(N[a][0], N[a][1], N[b][0], N[b][1])) continue;     // tronçon traversant un bâtiment : absent du graphe principal
     adj[a].push([b, d, cls]); adj[b].push([a, d, cls]);
+  }
+  /* Grille des tronçons (cases de 40 m) : distance d'un point à la route la plus proche, pour n'autoriser un raccourci que là où le terrain est
+     proche d'une route (entre deux rues, pas à travers le fleuve ou le désert). */
+  const ECELL = 40, egrid = new Map();
+  data.e.forEach(([a, b], k) => {
+    const L = Math.hypot(N[a][0] - N[b][0], N[a][1] - N[b][1]), st = Math.max(1, Math.ceil(L / 20));
+    for (let q = 0; q <= st; q++) {
+      const f = q / st, key = Math.floor((N[a][0] + (N[b][0] - N[a][0]) * f) / ECELL) + ',' + Math.floor((N[a][1] + (N[b][1] - N[a][1]) * f) / ECELL);
+      let c = egrid.get(key); if (!c) { c = new Set(); egrid.set(key, c); } c.add(k);
+    }
+  });
+  function roadDist(e, n, maxR) {
+    let best = Infinity; const r = Math.ceil(maxR / ECELL), cx = Math.floor(e / ECELL), cy = Math.floor(n / ECELL);
+    for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) {
+      const c = egrid.get((cx + dx) + ',' + (cy + dy)); if (!c) continue;
+      for (const k of c) {
+        const [a, b] = data.e[k], ax = N[a][0], ay = N[a][1], vx = N[b][0] - ax, vy = N[b][1] - ay, l2 = vx * vx + vy * vy;
+        const t = l2 ? Math.max(0, Math.min(1, ((e - ax) * vx + (n - ay) * vy) / l2)) : 0;
+        const d = Math.hypot(e - (ax + vx * t), n - (ay + vy * t)); if (d < best) best = d;
+      }
+    }
+    return best;
+  }
+  /** Raccourcis : remplace des détours de la route par des lignes droites, tant que la ligne ne traverse aucun bâtiment, reste à moins de
+   *  MAX_OFF m d'une route (terrain ouvert entre deux rues) et ne traverse pas de gué. Prend à chaque point le saut le plus lointain. */
+  const MAX_OFF = 50, MAX_CUT = 320, MIN_SAVE = 12;
+  const wetEdges = data.e.filter((x) => x[2] > 0);                              // gués : un raccourci passe toujours à plus de WET_KEEP m d'un gué (donc du fleuve)
+  const WET_KEEP = 60;
+  const nearWet = (e, n) => { for (const [a, b] of wetEdges) { const ax = N[a][0], ay = N[a][1], vx = N[b][0] - ax, vy = N[b][1] - ay, l2 = vx * vx + vy * vy, t = l2 ? Math.max(0, Math.min(1, ((e - ax) * vx + (n - ay) * vy) / l2)) : 0; if (Math.hypot(e - (ax + vx * t), n - (ay + vy * t)) < WET_KEEP) return true; } return false; };
+  function shorten(pts, wetSeg) {
+    const out = [pts[0]], cuts = []; let i = 0;
+    const cum = [0]; for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+    while (i < pts.length - 1) {
+      let jBest = -1;
+      for (let j = Math.min(pts.length - 1, i + 400); j >= i + 2; j--) {
+        const rd = cum[j] - cum[i], dd = Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]);
+        if (rd - dd < MIN_SAVE || rd - dd < rd * 0.08 || dd > MAX_CUT) continue;
+        let wet = false; for (let k = i; k < j; k++) if (wetSeg[k]) { wet = true; break; }
+        if (wet || !clearLine(pts[i][0], pts[i][1], pts[j][0], pts[j][1])) continue;
+        let ok = true; const st = Math.ceil(dd / 6);
+        for (let q = 1; q < st && ok; q++) { const f = q / st; const qe = pts[i][0] + (pts[j][0] - pts[i][0]) * f, qn = pts[i][1] + (pts[j][1] - pts[i][1]) * f; if (roadDist(qe, qn, MAX_OFF + 1) > MAX_OFF || nearWet(qe, qn)) ok = false; }
+        if (ok) { jBest = j; break; }
+      }
+      if (jBest < 0) { out.push(pts[i + 1]); i++; }
+      else { cuts.push({ from: pts[i], to: pts[jBest], save: Math.round((cum[jBest] - cum[i]) - Math.hypot(pts[jBest][0] - pts[i][0], pts[jBest][1] - pts[i][1])), idx: out.length - 1 }); out.push(pts[jBest]); i = jBest; }
+    }
+    return { pts: out, cuts };
   }
   // grille pour trouver le nœud le plus proche
   const CELL = 120, grid = new Map();
@@ -90,12 +137,16 @@ export function createRouter(data, blocked = null) {
       for (const [v, d, c] of G[u]) { const ng = g[u] + d * (1 + WET_COST[c]); if (ng < g[v]) { g[v] = ng; prev[v] = u; prevCls[v] = c; prevLen[v] = d; push([ng + h(v), v]); } }
     }
     if (!isFinite(g[B.i])) return null;
-    const ids = []; let wet = 0, deep = 0;
-    for (let i = B.i; i !== -1; i = prev[i]) { ids.push(i); if (prev[i] !== -1 && prevCls[i] > 0) { wet += prevLen[i]; if (prevCls[i] === 2) deep += prevLen[i]; } }
-    ids.reverse();
-    const pts = [[fe, fn], ...ids.map((i) => N[i]), [te, tn]];
+    const ids = [], wcls = []; let wet = 0, deep = 0;
+    for (let i = B.i; i !== -1; i = prev[i]) { ids.push(i); wcls.push(prev[i] !== -1 ? prevCls[i] : 0); if (prev[i] !== -1 && prevCls[i] > 0) { wet += prevLen[i]; if (prevCls[i] === 2) deep += prevLen[i]; } }
+    ids.reverse(); wcls.reverse();
+    let pts = [[fe, fn], ...ids.map((i) => N[i]), [te, tn]];
+    const wetSeg = [false, ...wcls.slice(1).map((c) => c > 0), false];            // segment k : pts[k] → pts[k+1] (le 1er et le dernier sont les raccords départ / arrivée)
     let length = 0; for (let i = 1; i < pts.length; i++) length += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    return { pts, length, roads: true, wet, deep };
+    const base = length;
+    let shortcuts = [];
+    if (SHORTCUTS) { const sh = shorten(pts, wetSeg); pts = sh.pts; shortcuts = sh.cuts; length = 0; for (let i = 1; i < pts.length; i++) length += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); }
+    return { pts, length, roads: true, wet, deep, shortcuts, roadLength: base };
     };
     return search(adj) || search(adjFull) || straight();
   }

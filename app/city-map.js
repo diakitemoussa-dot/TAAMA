@@ -15,7 +15,7 @@
    Repère du jeu : le nord réel est +x, l'est réel est +z (la ville est recalée sur la mosquée du jeu).
    ========================================================== */
 import * as THREE from 'three';
-import { PLACES, createRouter, formatDistance, etaMinutes } from './city-routes.js?v=5';
+import { PLACES, createRouter, formatDistance, etaMinutes } from './city-routes.js?v=6';
 import { createRouteArrow, projectOnRoute } from './route-arrow.js?v=10';
 import { LABO } from './labo-position.js?v=3';
 
@@ -215,6 +215,7 @@ function init() {
     const L = sel.route ? sel.route.length : 0;
     barEl.querySelector('.cm-route-info').textContent = sel.route
       ? formatDistance(L) + ' · ≈ ' + etaMinutes(L, 9) + ' min en voiture · ' + etaMinutes(L, 1.4) + ' min à pied' + (sel.route.roads ? '' : ' (à vol d’oiseau)')
+        + (sel.route.shortcuts && sel.route.shortcuts.length ? ' · ' + sel.route.shortcuts.length + ' raccourci' + (sel.route.shortcuts.length > 1 ? 's' : '') + ' (−' + Math.round((sel.route.roadLength - L) / 10) * 10 + ' m)' : '')
         + (sel.route.wet >= 5 ? ' · gué de ' + Math.round(sel.route.wet / 10) * 10 + ' m, roule doucement' : '')
       : 'Calcul…';
   }
@@ -464,6 +465,16 @@ function init() {
       ctx.strokeStyle = 'rgba(30,19,11,.92)'; ctx.lineWidth = Math.max(5, fl(7), S * (open ? 0.0105 : 0.022)); path(); ctx.stroke();
       ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = Math.max(3, fl(4), S * (open ? 0.0062 : 0.013));
       ctx.setLineDash([Math.max(S * 0.02, fl(10)), Math.max(S * 0.012, fl(6))]); ctx.lineDashOffset = -(performance.now() / 40) % 1000; path(); ctx.stroke();
+      // raccourcis : les tronçons qui coupent à travers (hors des routes) sont tracés en vert, avec le gain en mètres quand la carte est ouverte
+      const cuts = sel.route.shortcuts || [];
+      if (cuts.length) {
+        ctx.setLineDash([]); ctx.strokeStyle = '#7ee08a'; ctx.lineWidth = Math.max(3, fl(4), S * (open ? 0.0062 : 0.013));
+        for (const c of cuts) { const [x0, y0] = toC(c.from[0], c.from[1]), [x1, y1] = toC(c.to[0], c.to[1]); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
+        if (open) {
+          const fs2 = Math.max(Math.round(S * 0.017), fl(11)); ctx.font = `700 ${fs2}px Rajdhani, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(30,19,11,.9)'; ctx.fillStyle = '#c8ffd0';
+          for (const c of cuts) { const [x0, y0] = toC(c.from[0], c.from[1]), [x1, y1] = toC(c.to[0], c.to[1]); const t = 'Raccourci −' + c.save + ' m', mx2 = (x0 + x1) / 2, my2 = (y0 + y1) / 2 - fs2 * 0.7; ctx.strokeText(t, mx2, my2); ctx.fillText(t, mx2, my2); }
+        }
+      }
       ctx.restore();
     }
 

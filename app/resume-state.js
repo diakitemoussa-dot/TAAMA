@@ -2,10 +2,10 @@
    REPRISE EXACTE DE LA PARTIE — « Continuer » ramène le joueur là où il s'est arrêté
    ----------------------------------------------------------
    La progression de l'histoire (missions, dispositifs, labo…) est déjà gardée par les modules eux-mêmes (localStorage). Ce qui manquait, c'est le MONDE :
-   où se tenait le joueur, où était la voiture, s'il conduisait, quelle heure il était, et quelle scène plein écran (le laboratoire) était ouverte.
+   où se tenait le joueur, où était la voiture, s'il conduisait, quelle heure il était, et si le laboratoire était ouvert à ce moment-là (et lequel).
 
    • INSTANTANÉ : toutes les 2 s en jeu, et à chaque sortie (pagehide, onglet masqué, fermeture) : position et orientation, voiture (position, cap, au volant ou non),
-     heure du jeu, scène ouverte. Écrit dans localStorage (« taama.resume.v1 »), quelques centaines d'octets.
+     heure du jeu, étape du laboratoire ouverte (lab : 0 = aucune). Le labo n'est rouvert QUE si l'instantané dit qu'il était ouvert au départ. Écrit dans localStorage (« taama.resume.v1 »), quelques centaines d'octets.
    • Pas d'instantané pendant une scène (labo, dossier, cinématique, dialogue qui fige le jeu), ni pendant le vol du drone, la montée en voiture ou un saut : on garde le
      dernier point sûr, donc on ne reprend jamais dans un état bancal (ex. suspendu en l'air, dans le mur d'une scène).
    • REPRISE (window.ResumeState.apply(), appelée par « Continuer ») : attend que le sanctuaire soit prêt, puis remet l'heure, la voiture, le joueur (téléportation sans
@@ -30,7 +30,7 @@ export function sanitizeSnapshot(raw, now = Date.now()) {
   let car = null;
   if (raw.car && num(raw.car.x) !== null && num(raw.car.y) !== null && num(raw.car.z) !== null && num(raw.car.yaw) !== null && Math.abs(raw.car.x) < 5000 && Math.abs(raw.car.z) < 5000) car = { x: raw.car.x, y: raw.car.y, z: raw.car.z, yaw: raw.car.yaw };
   const hour = num(raw.hour) !== null ? ((raw.hour % 24) + 24) % 24 : null;
-  return { v: 1, t: raw.t, pos, yaw: num(raw.yaw) !== null ? raw.yaw : 0, camYaw: num(raw.camYaw) !== null ? raw.camYaw : (num(raw.yaw) !== null ? raw.yaw : 0), pitch: num(raw.pitch) !== null ? raw.pitch : null, car, driving: !!(raw.driving && car), hour };
+  return { v: 1, t: raw.t, pos, yaw: num(raw.yaw) !== null ? raw.yaw : 0, camYaw: num(raw.camYaw) !== null ? raw.camYaw : (num(raw.yaw) !== null ? raw.yaw : 0), pitch: num(raw.pitch) !== null ? raw.pitch : null, car, driving: !!(raw.driving && car), hour, lab: raw.lab === 1 || raw.lab === 2 ? raw.lab : 0 };
 }
 
 const W = typeof window !== 'undefined' ? window : null;
@@ -44,6 +44,7 @@ function unsafe() {
   const d = sm.debug ? sm.debug() : null;
   if (!d || !d.ready || d.state !== FOOT) return 'pas à pied (drone, transition)';
   if (W.__storyFreeze) return 'scène en cours';
+  if (W.Pirogues && W.Pirogues.riding) return 'en pirogue';
   if (W.Dispositif1 && W.Dispositif1.busy) return 'labo / vol en cours';
   if (W.Lab && W.Lab.isOpen) return 'labo ouvert';
   if (W.Tapama && W.Tapama.isBusy && W.Tapama.isBusy()) return 'dialogue';
@@ -65,7 +66,7 @@ function snapshot() {
     yaw: +(sm.vehicle && sm.vehicle.getYaw ? sm.vehicle.getYaw() : 0).toFixed(3),
     camYaw: +(sm.vehicle && sm.vehicle.getCameraYaw ? sm.vehicle.getCameraYaw() : 0).toFixed(3),
     pitch: +(sm.vehicle && sm.vehicle.getPitch ? sm.vehicle.getPitch() : 0).toFixed(3),
-    car, driving: drive,
+    car, driving: drive, lab: 0,                                   // 0 : le joueur est dans le monde (le labo n'est PAS rouvert)
     hour: W.DayCycle && W.DayCycle.now ? +W.DayCycle.now().toFixed(3) : null,
   };
 }
@@ -76,7 +77,14 @@ function save(force) {
   if (!W.GameUI || !W.GameUI.isInGame || !W.GameUI.isInGame()) return false;
   const why = unsafe(); st.why = why;
   if (why) {
-    if (force && st.last && W.DayCycle && W.DayCycle.now) { st.last.hour = +W.DayCycle.now().toFixed(3); st.last.t = Date.now(); store.set(RESUME_KEY, JSON.stringify(st.last)); }   // point sûr précédent, heure à jour
+    // scène non enregistrable (labo, dialogue, drone…) : on garde le dernier point sûr, MAIS on note si le labo est ouvert, pour ne le rouvrir que dans ce cas
+    const labStage = W.Lab && W.Lab.isOpen ? ((W.Lab.state && W.Lab.state().stage) || 0) : 0;
+    const base = st.last || read();
+    if (base && (force || labStage)) {
+      base.lab = labStage === 1 || labStage === 2 ? labStage : 0;
+      if (W.DayCycle && W.DayCycle.now) base.hour = +W.DayCycle.now().toFixed(3);
+      base.t = Date.now(); st.last = base; store.set(RESUME_KEY, JSON.stringify(base));
+    }
     return false;
   }
   const snap = snapshot(); if (!snap) return false;
@@ -94,8 +102,8 @@ function clear() { store.del(RESUME_KEY); st.last = null; st.applied = false; }
 function apply() {
   if (!W || st.applying || /[?&]noresume=1/.test(location.search)) return false;
   const snap = read();
-  const labOpen = store.get('taama.lab1') === 'open' || store.get('taama.lab2') === 'open';
-  if (!snap && !labOpen) return false;
+  const labOpen = snap ? snap.lab : 0;                                              // étape du labo ouverte au moment du départ (0 = aucune) : plus de marqueur « open » périmé
+  if (!snap) return false;
   st.applying = true; st.applied = false;
   let tries = 0;
   const step = () => {
@@ -144,8 +152,8 @@ function place(snap, labOpen) {
     }
     if (sm.vehicle) { if (sm.vehicle.setCameraYaw) sm.vehicle.setCameraYaw(snap.camYaw); if (snap.pitch !== null && sm.vehicle.setPitch) sm.vehicle.setPitch(snap.pitch); if (sm.vehicle.snapCamera) sm.vehicle.snapCamera(); }
   }
-  if (labOpen && W.Dispositif1 && W.Dispositif1.resumeLab) setTimeout(() => { try { W.Dispositif1.resumeLab(); } catch (e) { console.warn('[Reprise] labo', e && e.message); } }, snap && snap.driving ? 2600 : 900);
-  console.log('[Reprise] partie reprise' + (snap ? ' : joueur ' + snap.pos.map((v) => Math.round(v)).join(', ') + (snap.driving ? ' · au volant' : '') : '') + (labOpen ? ' · laboratoire rouvert' : ''));
+  if (labOpen && W.Dispositif1 && W.Dispositif1.resumeLab) setTimeout(() => { try { W.Dispositif1.resumeLab(labOpen); } catch (e) { console.warn('[Reprise] labo', e && e.message); } }, snap && snap.driving ? 2600 : 900);
+  console.log('[Reprise] partie reprise' + (snap ? ' : joueur ' + snap.pos.map((v) => Math.round(v)).join(', ') + (snap.driving ? ' · au volant' : '') : '') + (labOpen ? ' · laboratoire ' + labOpen + ' rouvert' : ''));
 }
 
 if (W) {

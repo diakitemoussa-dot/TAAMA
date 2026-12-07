@@ -385,10 +385,10 @@ window.Dispositif1 = {
   activate, take, radioThen,
   debugLeaveLab: (stage = 1) => leaveLab(stage),            // diagnostic : joue la sortie du labo (S6) sans refaire les énigmes
   /** Reprise de partie : rouvre le labo là où le joueur l'avait laissé (le labo mémorise ses propres étapes). false si rien à reprendre. */
-  resumeLab() {
+  resumeLab(stage = 0) {
     if (S.labBusy) return false;
-    if (lsGet(LAB1) === 'open') { S.circleLock = true; enterLab(1); return true; }
-    if (lsGet(LAB2) === 'open' && lsGet(LAB2) !== 'done') { S.circleLock = true; enterLab(2); return true; }
+    if ((stage === 1 || stage === 0) && lsGet(LAB1) !== 'done' && (stage === 1 || lsGet(LAB1) === 'open')) { S.circleLock = true; enterLab(1); return true; }
+    if ((stage === 2 || stage === 0) && lsGet(LAB2) !== 'done' && (stage === 2 || lsGet(LAB2) === 'open')) { S.circleLock = true; enterLab(2); return true; }
     return false;
   },
   get taken() { return S.taken; },

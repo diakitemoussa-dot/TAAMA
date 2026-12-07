@@ -284,9 +284,9 @@ const loader = new GLTFLoader();
 loader.setDRACOLoader(draco);
 
 /* Met à jour le pourcentage affiché pendant le chargement. */
-function setLoadingPct(pct) {
+function setLoadingPct(pct, label) {
   const v = Math.max(0, Math.min(100, Math.round(pct)));
-  window.dispatchEvent(new CustomEvent('mosque:loading', { detail: { pct: v } }));   // écran de chargement (game-ui.js)
+  window.dispatchEvent(new CustomEvent('mosque:loading', { detail: { pct: v, label: label || '' } }));   // écran de chargement (game-ui.js) ; label : étape en cours
   if (!loadingEl) return;
   const b = loadingEl.querySelector('b');
   if (b) b.textContent = v + '%';
@@ -449,6 +449,7 @@ function onSceneReady(root, animations) {
 
     loaded = true;
     window.dispatchEvent(new CustomEvent('mosque:loaded'));
+    warmUp();                                               // shaders compilés derrière l'écran de chargement
     if (active && loadingEl) loadingEl.classList.add('hidden');
     if (active) revealStage();                              // affiche le titre puis les boutons
 }
@@ -499,6 +500,27 @@ let cityPromise = Promise.resolve(false);
 let newCityLoaded = false;
 let fogFarBase = 0;                  // portée de base de la brume (m), lue par daycycle.js
 
+/* Préchauffage : les shaders de toute la scène sont compilés et une image est dessinée PENDANT l'écran de chargement, au lieu de saccader à la
+   première vue de la ville. Garde-fou : 5 s au plus, puis on continue quand même. */
+let warmDone = false, warmStarted = false;
+async function warmUp() {
+  if (warmStarted) return; warmStarted = true;
+  const t0 = performance.now();
+  try {
+    setLoadingPct(90, 'Préparation de la lumière et des ombres…');
+    if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, camera).catch(() => {}), new Promise((r) => setTimeout(r, 5000))]);
+    setLoadingPct(96, 'Dernières retouches…');
+    await new Promise((r) => requestAnimationFrame(r));
+    try { renderer.render(scene, camera); } catch (_) { /* tant pis : le premier vrai rendu s'en chargera */ }
+  } catch (e) { console.warn('[Chargement] préchauffage :', e); }
+  warmDone = true; setLoadingPct(100);
+  console.info('[Chargement] préchauffage des shaders :', Math.round(performance.now() - t0), 'ms');
+  window.dispatchEvent(new CustomEvent('mosque:warm'));
+}
+
+let tilesPct = 0, cityPct = 0;                       // la ville v2 et les tuiles se téléchargent EN PARALLÈLE : la barre est la somme des deux (90 % du total, le reste = préchauffage)
+const pushLoadPct = () => setLoadingPct((NEW_CITY ? tilesPct * 0.4 + cityPct * 0.5 : tilesPct * 0.9), cityPct > 0 && tilesPct >= 100 ? 'Chargement des rues et du quartier…' : 'Chargement de la Grande Mosquée…');
+
 function loadNewCity() {
   cityPromise = new Promise((resolve) => {
     loadCity(() => { const l = new GLTFLoader(); l.setDRACOLoader(draco); return l; }, renderer,
@@ -522,7 +544,7 @@ function loadNewCity() {
         newCityLoaded = true;
         resolve(true);
       },
-      (xhr) => { if (xhr.total) setLoadingPct(50 + (xhr.loaded / xhr.total) * 50); },
+      (xhr) => { if (xhr.total) { cityPct = (xhr.loaded / xhr.total) * 100; pushLoadPct(); } },
       (err) => { console.warn('[Ville v2] indisponible, ancienne ville conservée :', err); resolve(false); },
     );
   });
@@ -537,13 +559,14 @@ if (USE_TILES) {
     ...tileOptions(),
     hud: URL_PARAMS.has('streaming'),
     onProgress: (s) => {
-      const pct = (s.bytes / (s.preloadBytes || s.bytesTotal || 1)) * 100;
-      setLoadingPct(NEW_CITY ? pct * 0.5 : pct);
+      tilesPct = Math.min(100, (s.bytes / (s.preloadBytes || s.bytesTotal || 1)) * 100);
+      pushLoadPct();
     },
   });
+  if (NEW_CITY) loadNewCity();                           // en parallèle des tuiles (avant : une fois les tuiles arrivées)
   tileStreamer.init()
     .then(async ({ root, animations }) => {
-      if (NEW_CITY) await loadNewCity();
+      if (NEW_CITY) await cityPromise;
       onSceneReady(root, animations);
       tileStreamer.refresh();                 // évalue tout de suite les tuiles voisines
     })
@@ -737,6 +760,7 @@ window.MosqueScene = {
   get ambLight(){ return amb; },
   get moonLight(){ return moonLight; },
   get loaded(){ return loaded; },
+  get warm(){ return warmDone; },
   setShadows(on){                       // Options › Ombres portées
     renderer.shadowMap.enabled = !!on;
     sun.castShadow = !!on;
