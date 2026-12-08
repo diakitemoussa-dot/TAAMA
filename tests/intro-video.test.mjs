@@ -4,12 +4,10 @@ import assert from 'node:assert/strict';
 import { existsSync, statSync } from 'node:fs';
 import { CINE, pickCinematic, canPlayAV1, preloadCinematic, introPre } from '../app/intro-video.js';
 
-test('pickCinematic : version « téléphone » (AV1 720p) partout, H.264 sans AV1', () => {
-  assert.equal(pickCinematic({ av1: true, light: false }), CINE.light);
-  assert.equal(pickCinematic({ av1: true, light: true }), CINE.light);
-  assert.equal(pickCinematic({ av1: false, light: false }), CINE.h264);
-  assert.equal(pickCinematic({ av1: false, light: true }), CINE.h264);   // sans AV1, même en mode allégé : le H.264 (seul lisible)
-  assert.equal(pickCinematic(), CINE.light);
+test('pickCinematic : toujours le H.264 720p', () => {
+  assert.equal(pickCinematic({ av1: true, light: false }), CINE.h264);
+  assert.equal(pickCinematic({ av1: false, light: true }), CINE.h264);
+  assert.equal(pickCinematic(), CINE.h264);
 });
 
 test('canPlayAV1 : dépend de canPlayType du navigateur, jamais d\'exception', () => {

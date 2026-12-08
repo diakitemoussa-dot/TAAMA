@@ -1,9 +1,7 @@
 /* ==========================================================
    VIDÉO D'INTRO (cinématique du début) — choix du fichier + préchargement pendant la barre de chargement
    ----------------------------------------------------------
-   La cinématique (30 s, tournée sous Blender) existe en deux fichiers, tous deux sous 2 Mo :
-     • AV1 720p « téléphone » 1,0 Mo : lue sur tous les appareils (ordinateur compris : le 1080p ralentissait la lecture) ;
-     • H.264 720p             1,8 Mo : repli pour les navigateurs sans décodeur AV1 (anciens Safari / iPhone).
+   La cinématique (30 s, tournée sous Blender) est un seul fichier : H.264 720p, 1,8 Mo, lu sur tous les appareils (décodage matériel, plus fluide que l'AV1).
    Le fichier est téléchargé en entier pendant l'écran de chargement (preloadCinematic) puis lu depuis la mémoire :
    la lecture ne peut pas saccader ni attendre le réseau. Si le préchargement échoue, la cinématique se lit en streaming comme avant.
    Logique pure (pickCinematic) : testée sous Node (tests/intro-video.test.mjs).
@@ -11,14 +9,13 @@
 import { currentBytesPlan } from './device-quality.js?v=9';
 
 export const CINE = {
-  light: 'assets/videos/taama-intro-mobile-av1-720p.mp4',          // la version « téléphone » (AV1 720p, 1 Mo) est lue PARTOUT : le 1080p ralentissait la lecture (l'ancien fichier est supprimé)
-  h264:  'assets/videos/taama-intro-h264-720p.mp4',
+  h264: 'assets/videos/taama-intro-h264-720p.mp4',          // H.264 720p (1,8 Mo), lu PARTOUT : décodé par la puce vidéo de presque tous les appareils (l'AV1, décodé par le processeur, saccadait)
 };
 const AV1_TYPE = 'video/mp4; codecs="av01.0.08M.08"';
 
-/** Fichier à lire : sans AV1 → H.264 ; avec AV1 → toujours la version « téléphone » (légère, fluide aussi sur ordinateur). `light` est conservé pour compatibilité. */
-export function pickCinematic({ av1 = true } = {}) {
-  return av1 ? CINE.light : CINE.h264;
+/** Fichier à lire : toujours le H.264 720p. Les paramètres sont conservés pour compatibilité. */
+export function pickCinematic() {
+  return CINE.h264;
 }
 
 /** Le navigateur sait-il décoder l'AV1 en MP4 ? (canPlayType renvoie '', 'maybe' ou 'probably'.) */
