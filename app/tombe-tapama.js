@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { t } from './i18n.js?v=3';
+import { t } from './i18n.js?v=4';
 import { fitGround, applyFit, groundAt } from './ground-fit.js?v=1';
 
 const M = window.MosqueScene;

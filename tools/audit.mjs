@@ -113,7 +113,7 @@ if (process.argv.includes('--browser')) {
   await page.evaluate(() => window.GameUI.hide());
   // exploration libre
   try {
-    const ex = await page.evaluate(async () => { const m = await import('/app/explore.js?v=2'); const ok = m.start(); await new Promise((r) => setTimeout(r, 2500)); const n = document.querySelectorAll('.xl').length; m.stop(); return { ok, n }; });
+    const ex = await page.evaluate(async () => { const m = await import('/app/explore.js?v=5'); const ok = m.start(); await new Promise((r) => setTimeout(r, 2500)); const n = document.querySelectorAll('.xl').length; m.stop(); return { ok, n }; });
     if (!ex.n) note('ERREUR', 'exploration', 'aucune bulle de lieu affichée');
     await page.evaluate(() => window.GameUI.hide());
   } catch (e) { note('ERREUR', 'exploration', String(e.message).slice(0, 160)); }

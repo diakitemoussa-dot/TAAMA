@@ -4,6 +4,7 @@
    Affiche le GLB (maquette + dôme de ciel + nuages 3D),
    caméra cadrée sur la Grande Mosquée, fog atmosphérique.
    ========================================================== */
+import { splitCityCells, startBubble } from './city-bubble.js?v=2';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
@@ -23,7 +24,6 @@ const stage     = document.getElementById('mosqueStage');
 const loadingEl = document.getElementById('mosqueLoading');
 if (!canvas) throw new Error('mosqueCanvas introuvable');
 
-const MODEL_URL     = 'assets/models/djenne-ar.glb';
 const DRACO_DECODER = 'assets/vendor/three/examples/jsm/libs/draco/';
 
 // URL de la vidéo du grand crépissage (à renseigner — laisser vide affiche "bientôt disponible")
@@ -455,9 +455,9 @@ function onSceneReady(root, animations) {
 }
 
 /* ---------- Chargement : tuiles spatiales (défaut) ou GLB monolithique (?tiles=0) ---------- */
-const TILES_INDEX_URL = `assets/models/${QUALITY_PRESET.tilesDir}/index.json?v=1`;
+const TILES_INDEX_URL = `assets/models/${QUALITY_PRESET.tilesDir}/index.json?v=2`;
 const URL_PARAMS = new URLSearchParams(location.search);
-const USE_TILES = URL_PARAMS.get('tiles') !== '0';
+const USE_TILES = true;                       // l'ancienne ville (GLB monolithique, ?tiles=0 / ?oldcity=1) est supprimée : seul le cœur (tuile « core ») + la ville v2 existent
 let tileStreamer = null;
 /* Budget de streaming = palier appareil (rayons, requêtes) x palier réseau (rayon réduit, octets/s). PC + bon réseau : valeurs d'origine. */
 function tileOptions() {
@@ -479,22 +479,12 @@ window.addEventListener('quality:net', (e) => {                  // le réseau c
   }
 });
 // Ville v2 : seulement avec les tuiles (le GLB monolithique contient déjà l'ancienne ville)
-const NEW_CITY = USE_TILES && URL_PARAMS.get('oldcity') !== '1';
-
-function loadMonolithicScene() {
-  setLoadingPct(0);
-  loader.load(
-    MODEL_URL,
-    (gltf) => onSceneReady(gltf.scene, gltf.animations),
-    (xhr) => { if (xhr.total) setLoadingPct((xhr.loaded / xhr.total) * 100); },
-    (err) => console.error('Erreur chargement maquette GLB :', err),
-  );
-}
+const NEW_CITY = true;
 
 /* ---------- Ville de Djenné v2 (allégée) ----------
    assets/models/djenne-ville-leger.glb : sol + relief + fleuve + maisons + arbres, déjà recalée dans le
    repère de la mosquée du jeu (voir djenne-ville-leger.INFO.md). Le cœur (mosquée, ciel, nuages) reste
-   celui des tuiles ; les anciennes maisons ne sont plus chargées. ?oldcity=1 rétablit l'ancienne ville. */
+   celui des tuiles ; les anciennes maisons ne sont plus chargées. */
 // Mobile / réseau lent : ville à textures KTX2 (repli : JPEG mobile, puis original) ; PC : original. Voir gltf-extras.js
 let cityPromise = Promise.resolve(false);
 let newCityLoaded = false;
@@ -540,7 +530,9 @@ function loadNewCity() {
           if (QUALITY === 'low' && /^Arbres_F/i.test(n)) o.visible = false;   // arbres lointains : pas sur mobile
           if (water) o.renderOrder = 1;
         });
+        try { const n = splitCityCells(city); console.info('[Bulle] maisons découpées en', n, 'cases de 100 m'); } catch (e) { console.warn('[Bulle] découpage impossible :', e); }
         scene.add(city);
+        try { startBubble(scene, camera); } catch (e) { console.warn('[Bulle] indisponible :', e); }
         newCityLoaded = true;
         resolve(true);
       },
@@ -571,12 +563,9 @@ if (USE_TILES) {
       tileStreamer.refresh();                 // évalue tout de suite les tuiles voisines
     })
     .catch((err) => {
-      console.warn('[Streaming] tuiles indisponibles, repli sur le GLB complet :', err);
+      console.error('[Streaming] tuiles indisponibles :', err);
       tileStreamer = null;
-      loadMonolithicScene();
     });
-} else {
-  loadMonolithicScene();
 }
 
 /* ---------- Chargement Piliers + Tapis_Priere (Draco) ---------- */

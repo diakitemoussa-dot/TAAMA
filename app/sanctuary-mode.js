@@ -28,7 +28,7 @@ const _gltfDir = new GLTFLoader();
 _gltfDir.setDRACOLoader(_draco);
 
 /* ---------- Personnage joueur (GLB animé, 3e personne) ---------- */
-import { heroUrl } from './hero.js?v=3';
+import { heroUrl } from './hero.js?v=9';
 import { LABO } from './labo-position.js?v=3';
 import { blackTransition } from './screen-fx.js?v=2';
 import { hideFirearms } from './weapon-hide.js?v=1';
@@ -40,7 +40,9 @@ import { smoothValues, dampValues } from './clip-smooth.js?v=2';
 import * as AnimState from './anim-state.js?v=1';       // choix des animations (logique pure, testée)
 import { CameraRig } from './camera-rig.js?v=1';        // placement de la caméra 3e personne : épaule, accroupi (logique pure, testée)
 let _loadedHeroUrl = null;
-const _gltfPlayer   = useMeshopt(new GLTFLoader());
+const _dracoPlayer  = new DRACOLoader();      // le personnage féminin est compressé en Draco : décodeurs locaux (comme character-viewer.js), pas de dépendance au réseau
+_dracoPlayer.setDecoderPath('assets/vendor/three/examples/jsm/libs/draco/');
+const _gltfPlayer   = useMeshopt(new GLTFLoader()).setDRACOLoader(_dracoPlayer);
 
 let _playerRoot          = null;
 let _playerModel         = null;
@@ -2027,13 +2029,16 @@ function _applyFlyFix(deg) {
   return true;
 }
 function _loadFlyingClip() {
+  const mixer = _playerMixer;
   new FBXLoader().load('assets/models/anim/flying.fbx', (fbx) => {
+    if (_playerMixer !== mixer) return;                 // le personnage a changé (femme ⇄ homme) pendant le chargement : ce clip est périmé
     const clip = fbx.animations && fbx.animations[0];
     if (!clip || !_playerMixer) { console.warn('[Sanctuaire] animation « Flying » introuvable'); return; }
     clip.tracks = clip.tracks.filter((t) => !/\.position$/.test(t.name) || !/hips/i.test(t.name)).map((t) => {
       t.name = t.name.replace(/^mixamorig\d*:?/, 'mixamorig');      // FBX « mixamorig4Hips » → « mixamorigHips » : même nom que les os du personnage (GLTFLoader retire les « : »)              // FBX : « mixamorig4: » → même nom que le personnage
       return t;
     });
+    if (_playerModel) { const have = new Set(); _playerModel.traverse((o) => { if (o.name) have.add(o.name); }); clip.tracks = clip.tracks.filter((t) => have.has(t.name.split('.')[0])); }   // le modèle de la femme n'a pas de doigts : pistes sans os supprimées (sinon avertissements THREE.PropertyBinding)
     clip.name = 'flying';
     // Le bassin du FBX n'a pas la même orientation de repos que le squelette du jeu : le personnage vole à l'envers. Correction : rotation autour de l'axe X du bassin.
     const hq = clip.tracks.find((t) => t.name === 'mixamorigHips.quaternion');
@@ -2219,12 +2224,7 @@ function _loadPlayerModel() {
                || model.getObjectByName(GADGET_GLB_NODE + '_Mesh')
                || model.getObjectByName('Gadget_Nexus_Mesh');
     _gadgetMuzzle = _findGadgetMuzzle(model);
-    if (!_gadgetMuzzle) {
-      console.warn('[Sanctuaire] GN_Blue_Glow introuvable : origine de tir approximative.');
-    }
-    if (!_gadgetNode) {
-      console.warn('[Sanctuaire] Gadget_Nexus introuvable dans le GLB du personnage.');
-    }
+    // Violence retirée : ni gadget ni arme sur le personnage (le modèle de la femme n'en a pas) — rien à signaler s'ils sont absents.
     _playerRoot.visible = false;
     M.scene.add(_playerRoot);
 
@@ -2305,9 +2305,6 @@ function _loadPlayerModel() {
         }
       }
     }
-    if (!_playerLowerActions.walk || !_playerUpperShootActions.shoot_gadget) {
-      console.warn('[Sanctuaire] Tir en mouvement indisponible : couches d’animation incomplètes.');
-    }
 
     _playerMixer.addEventListener('finished', (ev) => {
       if (ev.action === _playerActions.jump) {
@@ -2321,6 +2318,7 @@ function _loadPlayerModel() {
     }
     _playerReady = true;
     _loadDockedDrone();
+    _attachDockedDrone();                           // changement de personnage : le drone déjà chargé se raccroche au nouveau sac
 
     if (active) {
       _playerRoot.visible = true;
@@ -2333,6 +2331,42 @@ function _loadPlayerModel() {
     window.GamepadKit?.toast?.('⚠️ Personnage 3D indisponible');
   });
 }
+
+/* ---- Changement de personnage en cours de partie (Femme / Homme) ----
+   Le joueur garde sa position, son orientation, la caméra et le drone ; seul le modèle 3D (et son mixeur, ses clips, ses caches d'os) est remplacé.
+   Refusé (puis retenté à chaque image) tant que le joueur conduit, pilote le drone ou que le drone est en vol. */
+let _heroSwapPending = false;
+function _heroSwapBlocked() {
+  return !!((_vehicleCtl && _vehicleCtl.active()) || window.__vehicleBusy || _droneTakeoff || _droneReturn || _pilotHold || _playerLoading
+    || (_dockedDrone && _dockedDrone.group.parent === M.scene));
+}
+function _disposePlayerModel() {
+  if (_dockedDrone && _dockedDrone.group.parent) _dockedDrone.group.parent.remove(_dockedDrone.group);   // le drone est conservé : il se raccroche au nouveau sac
+  if (_playerMixer) { _playerMixer.stopAllAction(); if (_playerModel) _playerMixer.uncacheRoot(_playerModel); }
+  if (_playerRoot) {
+    M.scene.remove(_playerRoot);
+    _playerRoot.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      for (const m of (Array.isArray(o.material) ? o.material : o.material ? [o.material] : [])) {
+        for (const k of Object.keys(m)) { const v = m[k]; if (v && v.isTexture) v.dispose(); }
+        m.dispose();
+      }
+    });
+  }
+  for (const d of [_playerActions, _playerLowerActions, _playerUpperShootActions, _playerAimLowerActions, _playerAimUpperActions]) for (const k of Object.keys(d)) delete d[k];
+  _playerRoot = _playerModel = _playerMixer = _playerShadow = _headFade = _gadgetNode = _gadgetMuzzle = _aimHeadBoneObj = _aimBones = _aimBoneBase = _aimBoneOut = null;
+  _swimArmBones.length = 0; _swimBaseY = null;
+  _playerReady = false; _playerJumping = false; _playerCurrentAction = ''; _playerLowerName = ''; _playerUpperShootName = '';
+  _playerShootLayer = false; _playerLayeredShootAction = null; _aimHold = false; _gadgetShooting = false; _playerIdleTime = 0;
+}
+function _trySwapHero() {
+  if (!M || !_playerModel || _loadedHeroUrl === heroUrl()) { _heroSwapPending = false; return; }
+  if (_heroSwapBlocked()) { _heroSwapPending = true; return; }
+  _heroSwapPending = false;
+  _disposePlayerModel();
+  _loadPlayerModel();
+}
+window.addEventListener('hero:change', _trySwapHero);
 
 /* ========================================================= */
 /* ---- Gadget : verrouillage, tir et impacts             ---- */
@@ -5042,6 +5076,7 @@ function _resetAim(){
 /* ========================================================= */
 function tickFPS(dt) {
   if (_portalVideoPending) return;   // transition vidéo en cours : on gèle le joueur
+  if (_heroSwapPending) _trySwapHero();   // changement de personnage demandé pendant une conduite / un vol de drone : on le fait dès que c'est possible
   // Manette : stick gauche = se déplacer (L3 = courir), stick droit = orbiter la caméra
   const GP = window.GamepadKit;
   const gp = GP && GP.connected() ? GP.state() : null;
@@ -5324,6 +5359,7 @@ function update(dt) {
     // ✕ / A : propulsion (sprint explosif). Hors menu/fiche, à pied, prêt, recharge terminée.
     if (GP.justPressed('A') && _canDash()) _dashRequest = true;
 
+    if (GP.justPressed('X') && !_sanctuaryMenuOpen() && state === S_FPS && !window.__storyFreeze && window.Hero) window.Hero.set(window.Hero.get() === 'homme' ? 'femme' : 'homme');   // ▢/X : change de personnage (femme ⇄ homme)
     if (GP.justPressed('R3') && !_sanctuaryMenuOpen() && state === S_FPS) _toggleSniper();   // R3 = tireur d'élite
     if (GP.justPressed('RB') && !(_vehicleCtl && _vehicleCtl.active())) toggleRecord();   // en voiture : L1 puis R1 = phares
     if (state === S_FPS && !_sanctuaryMenuOpen()) {

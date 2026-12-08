@@ -25,7 +25,9 @@ export const WET_COST = [0, 0.25, 2.0];
 
 /* Bâtiments : grille (cellules de `cell` m, repère réel) des murs de la ville, fournie par assets/data/bati-djenne.json.
    Un tronçon qui traverse une cellule de mur n'est pas praticable : l'itinéraire contourne les bâtiments. */
-export function createRouter(data, blocked = null, SHORTCUTS = true) {
+/* SHORTCUTS = false par défaut : les raccourcis en ligne droite ne connaissent que la grille des murs (4 m) et traversaient donc maisons, arbres, poteaux et autres objets.
+   L'itinéraire suit uniquement le graphe routier déjà filtré pour la voiture (tools/analyze-roads.mjs). */
+export function createRouter(data, blocked = null, SHORTCUTS = false) {
   const N = data.n, adj = Array.from({ length: N.length }, () => []);
   const WCELL = blocked ? blocked.cell : 4, WALLS = blocked ? blocked.set : null;
   const wallAt = (e, n) => WALLS !== null && WALLS.has(Math.floor(e / WCELL) + "," + Math.floor(n / WCELL));

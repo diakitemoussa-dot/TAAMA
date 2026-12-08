@@ -871,6 +871,7 @@ export class TreeField {
   constructor(scene, prof) {
     this.S = shared(); this.scene = scene; this.shadows = !!prof.shadows; this.mat = treeMaterial(); this.depth = treeDepthMaterial();
     this.n = 0; this.mtx = new Float32Array(0); this.dat = new Float32Array(0); this.sp = new Uint8Array(0); this.pos = new Float32Array(0); this.px = this.pz = 1e9; this.meshes = [[], [], []];
+    this.maxR = Infinity; this._maxR = Infinity;       // rayon d'affichage (m) autour du joueur : au-delà, l'arbre n'est pas dessiné (bulle de chargement)
   }
   /** arbres : tableau plat [x, y, z, hauteur du tronc, hauteur de la couronne, rayon de la couronne] x n */
   setTrees(a, n) {
@@ -898,10 +899,10 @@ export class TreeField {
     this.px = this.pz = 1e9;
   }
   update(x, z) {
-    this.S.uTime.value = (performance.now()/1000) % 3600; if ((x - this.px)**2 + (z - this.pz)**2 < 225) return; this.px = x; this.pz = z;   // répartition refaite tous les 15 m
-    const ms = this.meshes, c = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], N2 = NEAR*NEAR, M2 = MID*MID;
+    this.S.uTime.value = (performance.now()/1000) % 3600; if ((x - this.px)**2 + (z - this.pz)**2 < 225 && this._maxR === this.maxR) return; this.px = x; this.pz = z; this._maxR = this.maxR;   // répartition refaite tous les 15 m
+    const ms = this.meshes, c = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], N2 = NEAR*NEAR, M2 = MID*MID, R2 = this.maxR*this.maxR;
     for (let k = 0; k < this.n; k++) {
-      const s = this.sp[k], d2 = (this.pos[k*2] - x)**2 + (this.pos[k*2 + 1] - z)**2; let l = d2 < N2 ? 0 : d2 < M2 ? 1 : 2;
+      const s = this.sp[k], d2 = (this.pos[k*2] - x)**2 + (this.pos[k*2 + 1] - z)**2; if (d2 > R2) continue; let l = d2 < N2 ? 0 : d2 < M2 ? 1 : 2;
       if (l === 0 && c[s][0] >= ms[s][0].instanceMatrix.count) l = 1;
       const m = ms[s][l], i = c[s][l]; if (i >= m.instanceMatrix.count) continue; c[s][l]++;
       m.instanceMatrix.array.set(this.mtx.subarray(k*16, k*16 + 16), i*16); m.treeData.array.set(this.dat.subarray(k*4, k*4 + 4), i*4);

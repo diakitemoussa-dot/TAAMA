@@ -62,7 +62,12 @@ function sampleVec(tr, t, out) {
   if (j !== i && a > 0) { out.x += (tr.values[j * 3] - out.x) * a; out.y += (tr.values[j * 3 + 1] - out.y) * a; out.z += (tr.values[j * 3 + 2] - out.z) * a; }
 }
 
-const sampleOf = (ch) => { const s = ch.getSampler(); return { times: s.getInput().getArray(), values: s.getOutput().getArray(), size: s.getOutput().getElementSize(), interp: s.getInterpolation() }; };
+// Valeurs lues élément par élément (getElement dé-normalise) : les clips quantifiés (entiers normalisés, ex. ceux de player.glb) ne doivent pas être lus bruts avec getArray().
+const sampleOf = (ch) => {
+  const s = ch.getSampler(), o = s.getOutput(), n = o.getCount(), size = o.getElementSize(), values = new Float32Array(n * size), tmp = [];
+  for (let i = 0; i < n; i++) { o.getElement(i, tmp); for (let k = 0; k < size; k++) values[i * size + k] = tmp[k]; }
+  return { times: s.getInput().getArray(), values, size, interp: s.getInterpolation() };
+};
 
 /**
  * Crée dans docT une animation `outName` qui rejoue `animS` (document docS) sur le squelette de docT.

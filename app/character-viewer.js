@@ -1,7 +1,7 @@
 /* ==========================================================
    PERSONNAGE EN 3D DANS L'INTERFACE
    ----------------------------------------------------------
-   Affiche le vrai modèle du joueur (personnage-sahel.glb, via hero.js) avec
+   Affiche le vrai modèle du joueur (personnage-femme.glb, via hero.js) avec
    son drone arrimé sur le sac, l'animation « idle_look » (long repos)
    et un plateau tournant à 360° autour de l'axe vertical
    (Z dans Blender, Y dans three.js).
@@ -21,7 +21,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
-import { heroUrl } from './hero.js?v=3';
+import { heroUrl, getHero } from './hero.js?v=9';
 import { hideFirearms } from './weapon-hide.js?v=1';
 import { smoothValues, dampValues } from './clip-smooth.js?v=2';
 import { useMeshopt, loadModel } from './gltf-extras.js?v=2';
@@ -29,9 +29,10 @@ const DRONE_URL = 'assets/models/drone.glb';
 const DRACO_PATH = 'assets/vendor/three/examples/jsm/libs/draco/';   // décodeurs Draco locaux (plus de dépendance à gstatic)
 /* Enchaînement des poses du menu (en boucle, fondu de 0,6 s) : repos -> regard autour (long repos) -> tireur d'élite -> agenouillé.
    [clip du GLB (minuscules), durée affichée en s, part du balancement conservée au lissage]. Un clip absent est sauté. */
-const SEQUENCE = [['idle', 4, 1]];   // menu : animation « idle » (repos)
+// menu : la femme fait signe de la main (Big Wave Hello, 5,33 s, en boucle ; null = clip tel quel, pas de lissage de repos) ; l'homme reste au repos « idle »
+const SEQUENCES = { femme: [['big_wave_hello', 5.33, null]], homme: [['idle', 4, 1]] };
 const FADE = 0.6;
-const CLIP = 'idle';                    // personnage Sahel : animation de repos « idle » (au lieu de « walk »)
+const CLIP = 'idle';                    // personnage de Taama : animation de repos « idle » (au lieu de « walk »)
 const SPEED = 0.55;                     // rad/s : un tour en ~11 s
 const START_ANGLE = 155 * Math.PI / 180;   // 3/4 arrière : sac, drone et gadget visibles
 
@@ -93,8 +94,9 @@ function loadModels() {
   useMeshopt(loader);
   const load = (url) => new Promise((res, rej) => loadModel(loader, url, res, undefined, rej));
 
-  loadedHero = heroUrl();
-  loading = Promise.all([load(loadedHero), load(DRONE_URL)]).then(([player, drone]) => {
+  const url = loadedHero = heroUrl();
+  loading = Promise.all([load(url), load(DRONE_URL)]).then(([player, drone]) => {
+    if (loadedHero !== url) return;                  // le joueur a rechangé de personnage entre-temps : ce chargement est périmé
     const model = player.scene;
     hideFirearms(model);                             // plus d'arme à feu dans l'aperçu
     model.updateMatrixWorld(true);
@@ -124,7 +126,7 @@ function loadModels() {
 
     V.mixer = new THREE.AnimationMixer(model);
     const byName = (n) => player.animations.find((c) => String(c.name).trim().toLowerCase() === n);
-    seq = SEQUENCE.map(([n, d, damp]) => { const c = byName(n); return c ? { action: V.mixer.clipAction(calmClip(c, damp)), dur: d } : null; }).filter(Boolean);
+    seq = (SEQUENCES[getHero()] || SEQUENCES.femme).map(([n, d, damp]) => { const c = byName(n); return c ? { action: V.mixer.clipAction(damp == null ? c : calmClip(c, damp)), dur: d } : null; }).filter(Boolean);
     if (!seq.length) { const c = byName(CLIP) || player.animations[0]; if (c) seq = [{ action: V.mixer.clipAction(calmClip(c, 0.35)), dur: 1e9 }]; }
     seqI = 0; seqT = 0;
     if (seq.length) { seq[0].action.reset().play(); }
@@ -243,5 +245,13 @@ export function releaseCharacter() {
   if (V && V.canvas.parentElement) V.canvas.parentElement.removeChild(V.canvas);
   host = null;
 }
+
+/* Changement de personnage (Femme / Homme) pendant qu'un cadre 3D est affiché : le modèle est rechargé aussitôt. */
+window.addEventListener('hero:change', () => {
+  if (!V || !host) return;
+  const c = host;
+  V.canvas.style.opacity = '0';
+  loadModels().then(() => { if (host === c && V.ready) { resize(); V.canvas.style.opacity = '1'; } });
+});
 
 export const characterInfo = () => ({ ready: !!(V && V.ready), failed, angle });

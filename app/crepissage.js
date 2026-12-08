@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import * as L from './crepissage-logic.js?v=1';
 import { blackTransition } from './screen-fx.js?v=2';
-import { t } from './i18n.js?v=3';
+import { t } from './i18n.js?v=4';
 
 const PANEL_W = 0.98, PANEL_H = 0.57;          // dimensions du panneau (m), réduites d'un quart pour rester à portée du bras (avant : 1,3 × 0,76) : même proportion que la grille de couverture (48 × 28)
 const SEG_X = 32, SEG_Y = 19;                // maillage du panneau (il épouse le relief du mur)

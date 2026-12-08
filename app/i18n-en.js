@@ -11,6 +11,7 @@
 
 export const EN = {
   'Homme': 'Man',
+  'Femme': 'Woman',
   'Exploration libre': 'Free exploration',
   'Non': 'No',
   'Oui': 'Yes',
@@ -107,7 +108,7 @@ export const EN = {
   '). Commencer une nouvelle partie la remplacera.': '). Starting a new game will replace it.',
   'J’ai compris': 'I understand',
   'Choisi': 'Selected',
-  'Curieux, débrouillard, attiré par les nouvelles technologies. Il observe, manipule ses équipements et décide vite.': 'Curious, resourceful, drawn to new technology. He observes, handles his gear and decides fast.',
+  'Curieuse, débrouillarde, attirée par les nouvelles technologies. Elle observe, manipule ses équipements et décide vite.': 'Curious, resourceful, drawn to new technology. She observes, handles her gear and decides fast.',
   'Marcher, courir, sauter': 'Walk, run, jump',
   'Se cacher': 'Hide',
   'Il décolle du sac pour observer, repérer les chemins, scanner des zones et photographier.': 'It takes off from the backpack to observe, spot paths, scan areas and take photos.',

@@ -23,9 +23,9 @@ import {
   PLAYER_NAME, TAPAMA_NAME,
   createSequence, createRadioQueue, helpFor, portraitUrl, safeMood, analysisSummary,
 } from './tapama-core.js?v=4';
-import { fillName } from './player-profile.js?v=2';
-import { t, translateTree } from './i18n.js?v=3';
-import './tapama-voice.js?v=14';
+import { fillName } from './player-profile.js?v=3';
+import { t, translateTree } from './i18n.js?v=4';
+import './tapama-voice.js?v=15';
 import { attachTapamaFace } from './tapama-face.js?v=5';   // bouche animée au rythme de la voix + clignements des yeux                       // voix féminine de Tapama (synthèse vocale du navigateur, provisoire)
 
 const INPUT_LOCK_MS = 280;   // ignore l'appui qui vient d'ouvrir l'écran

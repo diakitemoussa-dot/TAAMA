@@ -15,7 +15,7 @@
    Arbres procéduraux : mrdoob/slop-newyork (MIT), voir LICENCE_slop-newyork.txt.
    ========================================================== */
 import * as THREE from 'three';
-import { TreeField } from './trees.js?v=1';
+import { TreeField } from './trees.js?v=2';
 import { inLibraryZone } from './maison-terre-zone.js?v=1';
 
 const M = window.MosqueScene;
@@ -103,7 +103,11 @@ M?.addFrameHook(() => {
     } catch (e) { console.warn('[Arbres] échec, anciens arbres conservés :', e); done = true; }
     return;
   }
-  if (field && M.camera) { const p = M.camera.position; field.update(p.x, p.z); }
+  if (field && M.camera) {
+    const p = M.camera.position, sm = window.SanctuaryMode;
+    field.maxR = (sm && sm.isActive && sm.isActive() && window.CityBubble && window.CityBubble.enabled()) ? window.CityBubble.radius() : Infinity;   // en partie : seuls les arbres du rayon de la bulle (400 m) existent ; au menu : tous
+    field.update(p.x, p.z);
+  }
 });
 
 window.TreeFieldApi = { get field() { return field; }, extractTrees };

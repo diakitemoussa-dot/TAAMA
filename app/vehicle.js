@@ -19,6 +19,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import * as WL from './water-logic.js?v=8';
 import { createCarDashboard } from './car-dashboard.js?v=16';
 import { createCargo } from './car-cargo.js?v=2';
+import { heroCarUrl } from './hero.js?v=9';
 
 const M = window.MosqueScene;
 const URL_GLB = 'assets/models/voiture-djenne.glb?v=4';
@@ -39,7 +40,7 @@ const BOARD_R = 3.4;                           // portée de la portière
 const DOOR_OPEN = 1.15;                        // rad
 const ST = { PARKED: 'parked', WALK_IN: 'walk_in', REACH_IN: 'reach_in', OPEN_IN: 'open_in', VANISH_IN: 'vanish_in', APPEAR_IN: 'appear_in', DRIVE: 'drive',
              OPEN_OUT: 'open_out', VANISH_OUT: 'vanish_out', APPEAR_OUT: 'appear_out' };
-const ANIM_URL = 'assets/models/personnage-voiture-anim-sahel.glb?v=2';     // car_sit_center / left / right (assis, mains sur le volant), retargetés sur le personnage Sahel : tools/build-car-sit-sahel.mjs
+/* clips car_sit_center / left / right (assis, mains sur le volant) : un fichier par personnage (hero.js › heroCarUrl) ; tools/build-car-sit-femme.mjs et build-car-sit-sahel.mjs */
 const STAND = new THREE.Vector3(1.42, 0.0, -0.52);                       // où le personnage se tient devant la portière (repère voiture, y haut ; clip car_enter)
 const STAND_YAW = THREE.MathUtils.degToRad(-52);                         // il regarde la poignée
 const SEAT_FLOOR = new THREE.Vector3(0.44, 1.0, 0.58);             // sol de l'habitacle du personnage assis : bassin posé sur l'assise (assise à 1,215 m, volant à 1,545 m depuis la caisse relevée de 0,345 m)
@@ -440,9 +441,11 @@ function engineUpdate(on) {
 function loadClips() {
   if (S.clips || S.clipsLoading) return;
   S.clipsLoading = true;
-  new GLTFLoader().load(ANIM_URL, (g) => { S.clips = {}; for (const c of g.animations) S.clips[c.name] = c; S.clipsLoading = false; },
+  const url = S.clipsUrl = heroCarUrl();
+  new GLTFLoader().load(url, (g) => { if (S.clipsUrl !== url) return; S.clips = {}; for (const c of g.animations) S.clips[c.name] = c; S.clipsLoading = false; },
     undefined, (e) => { S.clipsLoading = false; console.warn('[Voiture] animations indisponibles :', e); });
 }
+window.addEventListener('hero:change', () => { S.clips = null; S.clipsLoading = false; S.clipsUrl = null; loadClips(); });   // autre personnage : clips d'assise du bon squelette
 function setupActs(keepActions = false) {
   const api = SM(), mixer = api.mixer();
   if (!mixer || !S.clips || !S.clips.car_sit_center) return false;

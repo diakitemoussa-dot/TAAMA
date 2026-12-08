@@ -6,8 +6,8 @@
    • Notes.openPanel() : affiche le carnet (bouton « Mes notes » du menu pause, injecté par app/game-ui.js).
      Clavier : Échap ferme · Manette : B ferme, haut/bas défilent · Tactile : bouton Fermer, défilement au doigt.
    ========================================================== */
-import { sendProfile } from './player-sync.js?v=6';
-import { t as tr } from './i18n.js?v=3';
+import { sendProfile } from './player-sync.js?v=7';
+import { t as tr } from './i18n.js?v=4';
 
 const KEY = 'taama.notes';
 const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v : []; } catch (_) { return []; } };

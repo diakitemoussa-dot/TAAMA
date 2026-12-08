@@ -57,7 +57,7 @@ fs.writeFileSync(path.join(root, 'tools', '.tapama-lines.json'), JSON.stringify(
 console.log(`${out.length} répliques collectées`);
 // version anglaise : même clé (calculée sur le français), texte = traduction du dictionnaire i18n-en.js ; les répliques sans traduction sont listées
 {
-  const { EN } = await import('../app/i18n-en.js?v=28');
+  const { EN } = await import('../app/i18n-en.js?v=32');
   const norm = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').replace(/'/g, '’').trim();
   const en = [], missing = [];
   for (const l of out) {

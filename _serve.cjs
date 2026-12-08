@@ -113,6 +113,18 @@ const server = http.createServer((req, res) => {
       return;
     }
 
+    headers['Accept-Ranges'] = 'bytes';       // vidéos : Safari / iPhone exigent les requêtes Range (sinon la lecture cale)
+    const rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (rg && (rg[1] || rg[2])) {
+      let start = rg[1] ? parseInt(rg[1], 10) : st.size - parseInt(rg[2], 10);
+      let end = rg[1] && rg[2] ? parseInt(rg[2], 10) : st.size - 1;
+      end = Math.min(end, st.size - 1);
+      if (!(start >= 0) || start > end) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); res.end(); return; }
+      res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Content-Length': end - start + 1 });
+      if (req.method === 'HEAD') { res.end(); return; }
+      fs.createReadStream(fp, { start, end }).pipe(res);
+      return;
+    }
     res.writeHead(200, { ...headers, 'Content-Length': st.size });
     if (req.method === 'HEAD') { res.end(); return; }
     fs.createReadStream(fp).pipe(res);

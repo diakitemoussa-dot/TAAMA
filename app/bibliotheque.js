@@ -11,7 +11,7 @@
    Textes : app/bibliotheque-textes.js (provisoires).
    ========================================================== */
 import * as THREE from 'three';
-import { t } from './i18n.js?v=3';
+import { t } from './i18n.js?v=4';
 import { BOOKS } from './bibliotheque-textes.js?v=2';
 import { Book3D } from './livre-3d.js?v=7';
 

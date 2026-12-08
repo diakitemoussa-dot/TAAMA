@@ -9,7 +9,7 @@
    Désactivable : localStorage taama.voice = '0' ou ?novoice=1.
    API : window.TapamaVoice { line(texteOrigine, humeur), stop(), speaking, level(), lineKey(texte), recorded }. lineKey() est pure (testée sous Node).
    ========================================================== */
-import { getLang } from './i18n.js?v=3';
+import { getLang } from './i18n.js?v=4';
 
 /** Clé stable d'une réplique (texte français d'origine, avec {nom}) : FNV-1a 32 bits en hexadécimal. */
 export function lineKey(raw) {

@@ -21,19 +21,20 @@
    API : window.GameUI = { show, isOpen, openPause, settings, save, … }
    ========================================================== */
 
-import { SCREENS } from './game-screens.js?v=14';
+import { SCREENS } from './game-screens.js?v=15';
 import { applyTaamaLogo } from './taama-logo.js?v=3';
-import * as G from './game-save.js?v=4';
+import * as G from './game-save.js?v=5';
 import { detectQuality } from './device-quality.js?v=9';
-import { CINE, cinematicUrl, preloadCinematic, introPre } from './intro-video.js?v=1';
+import { CINE, cinematicUrl, preloadCinematic, introPre } from './intro-video.js?v=2';
 import { blackTransition, isMenuScreen, BLACK_MS } from './screen-fx.js?v=2';
-import * as P from './player-profile.js?v=2';
-import * as I18n from './i18n.js?v=3';
-import { t, translateTree } from './i18n.js?v=3';
-import { EN } from './i18n-en.js?v=31';
-import { sendProfile, deviceLabel } from './player-sync.js?v=6';
+import * as P from './player-profile.js?v=3';
+import * as I18n from './i18n.js?v=4';
+import { t, translateTree } from './i18n.js?v=4';
+import { EN } from './i18n-en.js?v=32';
+import { sendProfile, deviceLabel } from './player-sync.js?v=7';
 import { SEQUENCES } from './tapama-core.js?v=4';
-import { attachCharacter, rotateCharacter, releaseCharacter } from './character-viewer.js?v=14';
+import { attachCharacter, rotateCharacter, releaseCharacter } from './character-viewer.js?v=20';
+import { getHero, setHero } from './hero.js?v=9';
 
 const NEW_UI = window.__NEW_UI !== false;
 const STAGE_W = 1440;
@@ -437,6 +438,7 @@ function padLoop() {
   if (current && current.id === 'carte') padMapSticks(p); else padLast = 0;
   if (p.justPressed('UP')) moveFocus(-1);
   else if (p.justPressed('DOWN')) moveFocus(1);
+  else if ((p.justPressed('LB') || p.justPressed('RB')) && current && ['main', 'nouvelle', 'profil'].includes(current.id)) { cycleHero(); }   // L1 / R1 : change de personnage (menu)
   else if (p.justPressed('RIGHT')) { navLR(1); }
   else if (p.justPressed('LEFT')) { navLR(-1); }
   else if (p.justPressed('A')) { if (!(window.Guide && window.Guide.gate && window.Guide.gate())) activateFocused(); }
@@ -819,6 +821,7 @@ function act(name) {
     case 'to-main': return toMain();
     case 'test-sound': return testSound();
     case 'side-btn': return toggleSideBtn();
+    case 'hero-toggle': return toggleHero();
     case 'guide': return window.Guide && (current && current.id === 'main' ? window.Guide.start() : window.Guide.open('auto'));   // « Comment jouer ? » (app/guide.js)
     case 'touch-settings': return window.TouchControls && window.TouchControls.openSettings();   // Options › Commandes : panneau des commandes tactiles (app/touch-controls.js)
     case 'reset-settings':
@@ -1081,7 +1084,27 @@ function playCinematic(then) {
     } else finishCinematic();
   });
   paint();
-  scr.cleanup = () => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (_) {} if (cine && cine.scr === scr) cine = null; };
+  // Surveillance : la cinématique doit aller du début à la fin. Elle ne renonce JAMAIS à cause d'une simple mise en mémoire tampon (le jeu charge en arrière-plan et la lecture peut caler plusieurs secondes) :
+  //  - lecture arrêtée alors que le joueur n'a pas mis pause (ex. son bloqué) : on la relance ;
+  //  - image figée > 6 s alors que le tampon est plein : relance, puis fichier H.264 (une seule fois) ;
+  //  - arrivée au bout sans événement « ended » : on termine ;
+  //  - plus aucun progrès pendant 40 s : on passe à la suite (le joueur n'est jamais bloqué).
+  let lastT = -1, still = 0, swapped = false;
+  const watch = setInterval(() => {
+    if (!cine || cine.v !== v || cine.ended) { clearInterval(watch); return; }
+    if (v.ended || (Number.isFinite(v.duration) && v.duration > 1 && v.currentTime >= v.duration - 0.08)) { finishCinematic(); return; }
+    if (document.hidden || cine.userPaused) { still = 0; return; }
+    if (v.paused) { v.play().catch(() => {}); return; }
+    if (v.currentTime === lastT) still += 0.5; else { still = 0; lastT = v.currentTime; }
+    if (still >= 6 && still < 6.5) v.play().catch(() => {});
+    if (still >= 15 && !swapped && v.readyState >= 3 && !String(v.currentSrc || v.src).includes('h264')) {   // tampon plein mais image figée : décodage défaillant
+      swapped = true; const at = v.currentTime; v.src = CINE.h264; v.load();
+      v.addEventListener('loadedmetadata', () => { try { v.currentTime = at; } catch (_) {} v.play().catch(() => {}); }, { once: true });
+      still = 0; return;
+    }
+    if (still >= 40) finishCinematic();
+  }, 500);
+  scr.cleanup = () => { clearInterval(watch); try { v.pause(); v.removeAttribute('src'); v.load(); } catch (_) {} if (cine && cine.scr === scr) cine = null; };
   v.play().catch(() => { v.muted = true; v.play().catch(() => finishCinematic()); });
 }
 
@@ -1102,7 +1125,7 @@ function finishCinematic() {
 
 function toggleCinePause() {
   if (!cine) return;
-  if (cine.v.paused) cine.v.play().catch(() => {}); else cine.v.pause();
+  if (cine.v.paused) { cine.userPaused = false; cine.v.play().catch(() => {}); } else { cine.userPaused = true; cine.v.pause(); }
 }
 
 function toggleSubtitles() {
@@ -1257,7 +1280,7 @@ function startExplore() {
   const go = () => {
     hideUI();
     window.MosqueScene?.resumeLoop?.();
-    import('./explore.js?v=4').then((m) => m.start()).catch((e) => { console.warn('[Exploration]', e && e.message); fail(); });
+    import('./explore.js?v=5').then((m) => m.start()).catch((e) => { console.warn('[Exploration]', e && e.message); fail(); });
   };
   if (window.MosqueScene && window.MosqueScene.loaded) go();
   else {
@@ -1423,6 +1446,8 @@ function setupScreen(scr) {
   injectGuideButton(root, id);
   injectSideButton(root, id);
   injectNotesButton(root, id);
+  injectHeroButton(root, id);
+  injectHeroArrows(root);
   if (scr.bgRoot) translateTree(scr.bgRoot);
   translateTree(root);                    // dernier : les repérages par texte français ci-dessus sont déjà faits
 
@@ -1511,7 +1536,103 @@ function setupMain(root) {
   }
   // carte « Ton équipe » : affiche le personnage jouable
   const line = $$(root, 'div').find((d) => d.firstElementChild && d.firstElementChild.tagName === 'SPAN' && d.firstElementChild.textContent.trim() === 'Personnage');
-  if (line) line.lastChild.textContent = t('Homme');   // le « · » précède déjà ce nœud (pas de double point)
+  if (line) { line.setAttribute('data-hero-line', ''); line.lastChild.textContent = t(heroLabel()); }   // le « · » précède déjà ce nœud (pas de double point)
+}
+const heroLabel = () => (getHero() === 'homme' ? 'Homme' : 'Femme');
+
+/* Choix du personnage : Femme / Homme (même squelette et mêmes animations ; le modèle 3D du cadre change aussitôt, et celui du jeu en cours aussi). */
+const HERO_TEXT = {
+  homme: 'Curieux, débrouillard, attiré par les nouvelles technologies. Il observe, manipule ses équipements et décide vite.',
+  femme: 'Curieuse, débrouillarde, attirée par les nouvelles technologies. Elle observe, manipule ses équipements et décide vite.',
+};
+EN[HERO_TEXT.homme] = EN[HERO_TEXT.homme] || 'Curious, resourceful, drawn to new technology. He observes, handles his gear and decides fast.';
+EN['Choisir le personnage'] = EN['Choisir le personnage'] || 'Choose the character';
+function setupHeroChoice(root) {
+  const label = $$(root, 'span').find((s) => s.textContent.trim() === 'Personnage');
+  const card = label && label.closest('.card');
+  if (!card || card.querySelector('[data-hero-pick]')) return;
+  const col = label.parentElement.parentElement;                         // colonne de texte de la carte
+  const desc = Array.from(col.children).find((c) => c.tagName === 'DIV' && /Curieu/.test(c.textContent) && !c.querySelector('span'));
+  const bar = document.createElement('div');
+  bar.setAttribute('data-hero-pick', ''); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', t('Choisir le personnage'));
+  bar.style.cssText = 'display:flex;gap:10px';
+  const btns = {};
+  for (const [id, text] of [['femme', 'Femme'], ['homme', 'Homme']]) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('data-act', 'hero:' + id); b.textContent = t(text); b.setAttribute('aria-pressed', 'false');
+    b.style.cssText = "font:700 15px 'Open Sans',system-ui,sans-serif;padding:8px 26px;border-radius:14px;cursor:pointer;border:2px solid #F9D58B";
+    btns[id] = b; bar.appendChild(b);
+  }
+  const paint = () => {
+    const h = getHero();
+    for (const id of Object.keys(btns)) {
+      const on = id === h;
+      btns[id].setAttribute('aria-pressed', String(on));
+      btns[id].style.background = on ? '#F9D58B' : 'rgba(248,243,234,.12)';
+      btns[id].style.color = on ? '#55415D' : '#F8F3EA';
+    }
+    if (desc) desc.textContent = t(HERO_TEXT[h]);
+  };
+  bar.addEventListener('click', (e) => { const b = e.target.closest('[data-act^="hero:"]'); if (!b) return; e.stopPropagation(); setHero(b.dataset.act.slice(5)); paint(); });
+  col.insertBefore(bar, col.children[2] || null);
+  paint();
+}
+
+/* Pause › « Personnage : Femme / Homme » : change le personnage de la partie en cours (le jeu recharge le modèle sans bouger le joueur). Cloné d'un bouton voisin, comme « Mes notes ». */
+EN['Personnage'] = EN['Personnage'] || 'Character';
+const heroBtnLabel = () => t('Personnage') + ' : ' + t(heroLabel());
+function injectHeroButton(root, id) {
+  if (id !== 'pause' || $(root, '[data-act="hero-toggle"]')) return;
+  const src = $(root, '[data-act="notes"]') || $(root, '[data-act="journal"]'); if (!src) return;
+  const b = src.cloneNode(true); b.dataset.act = 'hero-toggle'; b.removeAttribute('data-bind');
+  const ic = $(b, 'svg'); if (ic) ic.innerHTML = '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/>';
+  const lab = $(b, 'span'); (lab || b).textContent = heroBtnLabel();
+  src.insertAdjacentElement('afterend', b);
+}
+/* Flèches ‹ › de part et d'autre du personnage 3D (menu principal, Nouvelle partie, profil) : elles font passer de la femme à l'homme et inversement. */
+function injectHeroArrows(root) {
+  for (const f of $$(root, '[data-char3d]')) {
+    if (f.querySelector('[data-hero-arrow]')) continue;
+    if (getComputedStyle(f).position === 'static') f.style.position = 'relative';
+    for (const [side, glyph] of [['left', '‹'], ['right', '›']]) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('data-hero-arrow', side); b.textContent = glyph;
+      b.setAttribute('aria-label', t('Changer de personnage'));
+      b.style.cssText = `position:absolute;${side}:6px;top:50%;transform:translateY(-50%);z-index:5;width:44px;height:44px;border-radius:50%;border:2px solid #F9D58B;background:rgba(40,28,48,.55);color:#F9D58B;font:700 28px/1 'Open Sans',system-ui,sans-serif;cursor:pointer;pointer-events:auto`;
+      b.addEventListener('pointerdown', (e) => e.stopPropagation());
+      b.addEventListener('click', (e) => { e.stopPropagation(); setHero(getHero() === 'homme' ? 'femme' : 'homme'); refreshHeroLabels(); });
+      f.appendChild(b);
+    }
+  }
+}
+EN['Changer de personnage'] = EN['Changer de personnage'] || 'Switch character';
+function refreshHeroLabels() {
+  const sr = document.querySelector('.gu-screen.on') && document.querySelector('.gu-screen.on').shadowRoot; if (!sr) return;
+  const s = sr.querySelector('[data-act="hero-toggle"] span'); if (s) s.textContent = heroBtnLabel();
+  const l = sr.querySelector('[data-hero-line]'); if (l && l.lastChild) l.lastChild.textContent = t(heroLabel());
+  sr.querySelectorAll('[data-hero-pick] button').forEach((b) => {
+    const on = b.dataset.act === 'hero:' + getHero();
+    b.setAttribute('aria-pressed', String(on)); b.style.background = on ? '#F9D58B' : 'rgba(248,243,234,.12)'; b.style.color = on ? '#55415D' : '#F8F3EA';
+  });
+  const d = Array.from(sr.querySelectorAll('div')).find((x) => /Curieu/.test(x.textContent) && !x.querySelector('span, div'));
+  if (d && sr.querySelector('[data-hero-pick]')) d.textContent = t(HERO_TEXT[getHero()]);
+}
+
+/* Bouton flottant en jeu (⇄) : change de personnage pendant la partie, quand aucun écran n'est ouvert et que le joueur est dans le sanctuaire. */
+{
+  const b = document.createElement('button');
+  b.type = 'button'; b.id = 'heroSwitchBtn'; b.textContent = '⇄'; b.title = b.ariaLabel = 'Changer de personnage';
+  b.style.cssText = "position:fixed;left:14px;bottom:96px;z-index:900;width:46px;height:46px;border-radius:50%;border:2px solid #F9D58B;background:rgba(40,28,48,.6);color:#F9D58B;font:700 24px/1 'Open Sans',system-ui,sans-serif;cursor:pointer;display:none";
+  b.addEventListener('click', (e) => { e.stopPropagation(); toggleHero(); b.blur(); });
+  const add = () => document.body.appendChild(b);
+  document.body ? add() : window.addEventListener('DOMContentLoaded', add);
+  setInterval(() => { b.style.display = (!current && window.SanctuaryMode && window.SanctuaryMode.isActive()) ? 'block' : 'none'; }, 400);
+}
+function cycleHero() { setHero(getHero() === 'homme' ? 'femme' : 'homme'); refreshHeroLabels(); window.Sfx?.play('menu-move', { vol: 0.7 }); }
+function toggleHero() {
+  setHero(getHero() === 'homme' ? 'femme' : 'homme');
+  const sr = document.querySelector('.gu-screen.on') && document.querySelector('.gu-screen.on').shadowRoot;
+  const s = sr && sr.querySelector('[data-act="hero-toggle"] span'); if (s) s.textContent = heroBtnLabel();
 }
 
 function setupNewGame(root) {
@@ -1521,6 +1642,7 @@ function setupNewGame(root) {
   const warn = $(root, '[data-warn]');
   if (warn && !save) warn.style.display = 'none';
   paintConfirm(root);
+  setupHeroChoice(root);
 }
 
 function paintConfirm(root) {
@@ -1707,6 +1829,7 @@ function mapInsets() {
 function navLR(dir) {
   if (adjustFocused(dir)) return;
   if (current && current.id === 'carte' && mapApi) { mapApi.step(dir); return; }
+  if (current && current.id === 'main') { cycleHero(); return; }                  // menu principal : ← → changent de personnage
   if (current && current.id === 'nouvelle') { rotateCharacter(dir); return; }     // « ← → Tourner le personnage »
   moveFocus(dir);
 }

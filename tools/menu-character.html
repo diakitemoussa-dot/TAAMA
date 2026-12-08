@@ -25,7 +25,8 @@ const q = new URLSearchParams(location.search);
 const W = Number(q.get('w')) || 900, H = Number(q.get('h')) || 1200;
 const ANGLE = (Number(q.get('angle')) || 0) * Math.PI / 180;
 const T = Number(q.get('t')) || 2;
-const CLIP = (q.get('clip') || 'idle').toLowerCase();   // personnage Sahel : pistolet en main (idle_look n'existe plus)
+const CLIP = (q.get('clip') || 'idle').toLowerCase();
+const MODEL = q.get('model') || 'personnage-sahel';   // ex. ?model=personnage-femme   // personnage Sahel : pistolet en main (idle_look n'existe plus)
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1);
@@ -61,7 +62,7 @@ loader.setMeshoptDecoder(MeshoptDecoder);
 const load = (url) => new Promise((res, rej) => loader.load(url, res, undefined, rej));
 
 const [player, drone] = await Promise.all([
-  load('../assets/models/personnage-sahel.glb'),   // personnage actuel du jeu (tools/build-player-sahel.mjs)
+  load(`../assets/models/${MODEL}.glb`),   // par défaut l'ancien personnage Sahel ; ?model=personnage-femme pour le personnage féminin
   load('../assets/models/drone.glb'),
 ]);
 

@@ -132,6 +132,10 @@ function setupHouse(gltf, info) {
   const root = gltf.scene; root.name = 'MaisonTapama';
   root.rotation.y = LABO_MOVE.yaw; root.position.set(LABO_MOVE.x, LABO_MOVE.y, LABO_MOVE.z);      // nouvel emplacement du labo (décidé dans Blender, voir labo-position.js) : le modèle est cuit à l'ancien endroit
   const seat = seatHouse(root);                                                                // pose au sol (avant les collisions : leurs arbres BVH sont calculés sur la forme finale)
+  { // le mesh « Bat_Herbe_Jardin » (herbe du jardin) est retiré du jeu — après la pose au sol, qui s'appuie encore sur lui ; hors de `meshes` : ni ombre, ni collision
+    const grass = []; root.traverse((o) => { if (o.isMesh && /Herbe_Jardin/i.test(o.name)) grass.push(o); });
+    for (const g of grass) { if (g.parent) g.parent.remove(g); if (g.geometry) g.geometry.dispose(); }
+  }
   const meshes = [], lampMats = new Set();
   root.traverse((o) => {
     if (!o.isMesh) return;
