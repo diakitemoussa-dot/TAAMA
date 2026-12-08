@@ -303,6 +303,17 @@ function nodeY(n) {
   const h = ray.intersectObjects(S.sols, false); y = h.length ? h[0].point.y : NaN;
   S.hy.set(n, y); return y;
 }
+/* Hauteur du sol sous le marcheur lui-même (cases de 1,5 m, mises en cache) : le terrain entre deux nœuds n'est pas une droite,
+   interpoler seulement entre les nœuds enfonçait les pieds dans le sol. */
+const GCELL = 1.5, gy = new Map();
+function groundY(x, z) {
+  const key = Math.round(x / GCELL) * 100003 + Math.round(z / GCELL);
+  let y = gy.get(key); if (y !== undefined) return y;
+  if (gy.size > 30000) gy.clear();
+  ORI.set(x, 300, z); ray.set(ORI, DOWN); ray.far = 700; S.rays++;
+  const h = ray.intersectObjects(S.sols, false); y = h.length ? h[0].point.y : NaN;
+  gy.set(key, y); return y;
+}
 
 const pose = {}, Q = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3(), MAT = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
 const fwd = new THREE.Vector3(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -311,7 +322,8 @@ function place(w) {                                              // matrice et a
   L.walkerPose(w, S.nodes, pose);
   const y0 = nodeY(w.a), y1 = nodeY(w.b); if (!Number.isFinite(y0) || !Number.isFinite(y1)) return false;
   const m = S.meshes[w.k];
-  Q.setFromAxisAngle(UP, pose.yaw); V.set(pose.x, y0 + (y1 - y0) * pose.f, pose.z); SC.setScalar(w.scale);
+  Q.setFromAxisAngle(UP, pose.yaw); let gyy = groundY(pose.x, pose.z); if (!Number.isFinite(gyy)) gyy = y0 + (y1 - y0) * pose.f;
+  V.set(pose.x, gyy + 0.03, pose.z); SC.setScalar(w.scale);
   MAT.compose(V, Q, SC); m.setMatrixAt(w.i, MAT);
   m.geometry.attributes.iAnim.setXYZW(w.i, w.phase, w.pause > 0 ? 0 : 1, w.kind === 1 || w.kind === 2 ? 1 : 0, w.bright);
   return true;
