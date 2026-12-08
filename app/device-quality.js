@@ -153,7 +153,6 @@ const CITY_FULL = 'djenne-ville-leger.glb', CITY_LIGHT = 'djenne-ville-leger-mob
 /** Variantes mobiles d'un modèle (Meshopt, mêmes nœuds et mêmes clips) : fichier d'origine -> fichier léger. */
 export const MOBILE_VARIANTS = {
   'personnage-joueur-gadget.glb': 'personnage-joueur-gadget-mobile.glb',
-  'droneN.glb': 'droneN-mobile.glb',
 };
 /**
  * Candidats de chargement d'un modèle, dans l'ordre : variante mobile (si `light` et connue) puis l'original.

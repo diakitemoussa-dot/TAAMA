@@ -10,7 +10,7 @@
    Ville v2 uniquement (les positions sont calées sur djenne-ville-leger.glb).
    ========================================================== */
 import * as THREE from 'three';
-import { detectQuality } from './device-quality.js?v=9';
+import { detectQuality } from './device-quality.js?v=10';
 import { inLibraryZone } from './maison-terre-zone.js?v=1';
 
 const M = window.MosqueScene;
@@ -87,7 +87,7 @@ function build(list, quality) {
   // vraies lumières (constantes : pas de recompilation de shader au lever/coucher du soleil)
   const k = POOL[quality] ?? 3;
   for (let i = 0; i < k; i++) {
-    const L = new THREE.PointLight(LIGHT_COLOR, 0, 30, 2);
+    const L = M.takeLight ? M.takeLight('point', LIGHT_COLOR, 0, 30, 2) : new THREE.PointLight(LIGHT_COLOR, 0, 30, 2);   // lumière de la réserve (pas de recompilation)
     L.castShadow = false; group.add(L); pool.push(L);
   }
   group.userData.pts = pts;

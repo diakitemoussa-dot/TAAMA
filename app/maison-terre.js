@@ -12,7 +12,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
 const M = window.MosqueScene;
-const URL = 'assets/models/maison-terre.glb?v=2';
+const URL = 'assets/models/maison-terre.glb?v=3';
 const DRACO = 'assets/vendor/three/examples/jsm/libs/draco/';
 const SPOT = { x: LIB.x, z: LIB.z };               // repère « Bibliotheque » placé dans Blender (voir maison-terre-zone.js)
 const YAW = LIB.yaw;                              // rotation du repère (0,7° dans Blender, même sens autour de la verticale dans le jeu)
@@ -121,7 +121,7 @@ function build(gltf) {
   console.log('[MAISON-TERRE] placée', root.position.toArray().map((v) => Math.round(v)).join(', '));
 }
 
-/* Niveau de détail : l'intérieur (≈ 220 000 triangles : mezzanine, mobilier, étagères) n'est pas visible de loin à travers la porte et les claustras.
+/* Niveau de détail : l'intérieur (≈ 26 000 triangles allégés ; 220 000 avant : mezzanine, mobilier, étagères) n'est pas visible de loin à travers la porte et les claustras.
    On le masque au-delà de 170 m et on le réaffiche en dessous de 140 m (hystérésis : pas de clignotement) — de près, rien ne change. */
 const LOD_HIDE = 170, LOD_SHOW = 140;
 let lodN = 0, lodInt = null;

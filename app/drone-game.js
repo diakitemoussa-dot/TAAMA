@@ -4,7 +4,7 @@
    ========================================================== */
 import * as THREE from 'three';
 import { toggleHologram, setHologram } from './hologram.js?v=4';
-import { mediaUrl, currentBytesPlan } from './device-quality.js?v=9';
+import { mediaUrl, currentBytesPlan } from './device-quality.js?v=10';
 import { t as _t } from './i18n.js?v=4';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
@@ -342,14 +342,6 @@ const MODELS = {
     idle: 'Idle_Hover',
     spinProps: true,
     pick: pickClipDrone,
-  },
-  vaisseau: {
-    url: `assets/models/vaisseau.glb?v=1`, // version fixe : à incrémenter à chaque ré-export (le cache navigateur sert le reste)
-    yaw: -Math.PI / 2,         // nez du modèle sur -X local -> -90° pour aligner le nez sur l'avant du rig (-Z)
-    idle: 'Hover',
-    spinProps: false,          // hélices déjà en boucle continue dans chaque clip
-    scale: 3,                  // vaisseau 3× plus grand que le drone
-    pick: pickClipVaisseau,
   },
 };
 
@@ -727,22 +719,6 @@ function enter(opts){
       : '🎮 Manette : sticks = vol · ✕ photo · R1 vidéo · Options menu');
   }
 
-  // Bouton bascule de modèle (drone <-> vaisseau)
-  const _modelBtn = document.getElementById('dgModel');
-  window.updateModelButton = function updateModelButton(){
-    if (!_modelBtn) return;
-    _modelBtn.textContent = activeModelId === 'vaisseau' ? '🛸' : '🚁';
-    _modelBtn.setAttribute('aria-label',
-      activeModelId === 'vaisseau' ? 'Passer au drone' : 'Passer au vaisseau');
-  };
-  if (_modelBtn && !_modelBtn._wired){
-    _modelBtn._wired = true;
-    _modelBtn.addEventListener('click', () => {
-      setModel(activeModelId === 'vaisseau' ? 'drone' : 'vaisseau');
-    });
-  }
-  updateModelButton();
-
   inspectionEnter();
   M.setGameUpdate(update);
 }
@@ -841,15 +817,6 @@ function returnToCharacter(){
 }
 
 /* ---------- Choix de l'animation selon le vol ---------- */
-function pickClipVaisseau(){
-  const ary = Math.abs(input.ry);   // ry = avance (ry<0 = haut = avancer)
-  // Virage : horizontale du stick (droit rx prioritaire, sinon gauche lx). Droite = TurnRight, gauche = TurnLeft.
-  const turn = Math.abs(input.rx) > Math.abs(input.lx) ? input.rx : input.lx;
-  if (Math.abs(turn) > 0.15) return turn > 0 ? 'TurnRight' : 'TurnLeft';
-  if (ary > 0.15) return input.ry < 0 ? 'Reverse'  : 'Forward';    // clips inversés côté modèle : haut(avance)=clip Reverse, bas(recule)=clip Forward
-  return 'Hover';
-}
-
 function pickClipDrone(){
   const ax = Math.abs(input.lx), ay = Math.abs(input.ly);
   const arx = Math.abs(input.rx), ary = Math.abs(input.ry);
@@ -1460,15 +1427,6 @@ let _sndTimer  = 0;
    le vaisseau reçoit un profil "géant" : fréquence très grave, timbre riche (sawtooth),
    sub-bass ressentie, réverb immense. Lu dynamiquement -> le swap glisse en live. */
 function sndProfile(){
-  if (activeModelId === 'vaisseau'){
-    return {
-      type: 'sawtooth', baseHz: 30, detunes: [0, 3, -2, 5], pitchSpread: 0.14,
-      subHz: 24, subGain: 0.30,
-      wetBase: 0.55, wetSpeed: 0.10, master: 0.85, masterSpeed: 0.10,
-      noiseBase: 0.05, noiseYaw: 0.03, bandHi: 700, bandHiSpeed: 700,
-      bandLo: 180, bandLoSpeed: 120, idleHz: 24, idleMaster: 0.30, idleBandHi: 380,
-    };
-  }
   return {  // drone — valeurs d'origine, inchangées
     type: 'triangle', baseHz: 90, detunes: [0, 5, -4, 9], pitchSpread: 0.28,
     subHz: 0, subGain: 0,

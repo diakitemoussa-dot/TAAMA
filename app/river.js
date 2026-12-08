@@ -14,7 +14,7 @@
    API : window.River { ready, mesh, setStrength(v) }.
    ========================================================== */
 import * as THREE from 'three';
-import { detectQuality } from './device-quality.js?v=9';
+import { detectQuality } from './device-quality.js?v=10';
 
 const QUALITY = (() => { try { return detectQuality(); } catch (_) { return 'mid'; } })();
 const TEX = QUALITY === 'low' ? 256 : 512;
@@ -297,6 +297,7 @@ function apply() {
   M.scene.traverse((o) => { if (o.isMesh && /^Fleuve/i.test(o.name || '')) waters.push(o); });
   if (!waters.length) return;
   applied = true;
+  if (/[?&]nowater=1/.test(location.search)) { for (const o of waters) o.visible = false; return; }     // ?nowater=1 : pas de fleuve (mesure de performance)
   const shared = makeWaterMaterial(waters[0].material);
   for (const o of waters) {
     const old = o.material;

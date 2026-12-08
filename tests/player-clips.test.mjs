@@ -22,7 +22,8 @@ test('personnage-sahel.glb : clips de repos long, pilotage du drone et nage pré
     assert.ok(c.has(name), `clip manquant : ${name}`);
     assert.ok(Math.abs(dur(c.get(name)) - d) < 0.05, `${name} : ${dur(c.get(name))} s au lieu de ${d} s`);
   }
-  for (const name of ['Idle', 'Walk', 'Run', 'Jump', 'Death', 'Pistol Kneel', 'Pistol Strafe', 'Pistol Strafe Right', 'Pistol Walk Backward', 'Pistol Idle Tir']) assert.ok(c.has(name), `clip manquant : ${name}`);
+  for (const name of ['Idle', 'Walk', 'Run', 'Jump', 'Land', 'Walk Backward', 'Strafe Left', 'Strafe Right', 'Crouch Idle']) assert.ok(c.has(name), `clip manquant : ${name}`);
+  for (const name of c.keys()) assert.ok(!/pistol|rifle|punch|kick|death|hit reaction/i.test(name), `clip de combat resté dans le modèle : ${name}`);   // violence retirée : seuls les clips joués par le jeu restent
 });
 
 test('chaque clip retargeté anime les 65 os (rotations) et déplace le bassin', async () => {

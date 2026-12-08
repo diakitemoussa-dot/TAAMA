@@ -13,7 +13,7 @@ import * as Aim from './aim-system.js?v=8';
 import * as WL from './water-logic.js?v=8';
 import * as DroneAI from './drone-n-ai.js?v=3';
 import { installHeadFade } from './head-fade.js?v=1';
-import { useMeshopt, loadModel } from './gltf-extras.js?v=2';
+import { useMeshopt, loadModel } from './gltf-extras.js?v=3';
 
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
@@ -28,7 +28,7 @@ const _gltfDir = new GLTFLoader();
 _gltfDir.setDRACOLoader(_draco);
 
 /* ---------- Personnage joueur (GLB animé, 3e personne) ---------- */
-import { heroUrl } from './hero.js?v=9';
+import { heroUrl } from './hero.js?v=11';
 import { LABO } from './labo-position.js?v=3';
 import { blackTransition } from './screen-fx.js?v=2';
 import { hideFirearms } from './weapon-hide.js?v=1';
@@ -791,8 +791,8 @@ function _ensureLights() {
   if (ambLight || !M || !M.scene) return;
   try { _lightsPersistent = ((window.Quality && window.Quality.level) || 'mid') !== 'low'; } catch (_) { _lightsPersistent = true; }
   ambLight   = new THREE.AmbientLight(0xffe8c0, _lightsPersistent ? 0 : SN_AMB);
-  pointLight = new THREE.PointLight(0xffd090, _lightsPersistent ? 0 : SN_PT, 12);
-  M.scene.add(ambLight); M.scene.add(pointLight);
+  pointLight = (_lightsPersistent && M.takeLight) ? M.takeLight('point', 0xffd090, 0, 12) : new THREE.PointLight(0xffd090, _lightsPersistent ? 0 : SN_PT, 12);   // lumière de la réserve : pas de recompilation
+  M.scene.add(ambLight); if (!pointLight.parent) M.scene.add(pointLight);
   ambLight.visible = pointLight.visible = _lightsPersistent;
 }
 function _snLights(on) {
@@ -3498,7 +3498,6 @@ function _handoffDrone() {
    (entre les deux tombeaux), joue Idle et suit une IA de Sentinelle
    (drone-n-ai.js : patrouille, alerte, engagement, recherche). Il tire des
    lasers depuis le canon Cylinder.001 uniquement en état ENGAGE. */
-const DRONE_N_GLB_URL       = 'assets/models/droneN.glb?v=1';
 const DRONE_N_SIZE          = 1.3;          // envergure max en unités monde
 const DRONE_N_TURN_SPEED    = 10.0;         // lissage de la rotation vers le personnage (7 avant : réaction visuelle plus vive)
 const DRONE_N_FIRE_INTERVAL = 0.55;         // s entre deux tirs laser
@@ -4768,28 +4767,11 @@ let _portalHold     = null;   // arrivée du dernier portail : à quitter avant 
 let _portalVideoOverlay = null;
 let _portalVideoPending = null;   // { dest: Vector3, type: 'roof'|'floor' }
 
-/* Transition du portail : GIF animé (assets/videos/transition portail jour.gif). Un GIF n'envoie pas d'événement « fin » : sa durée est lue
-   dans le fichier (somme des délais des images) puis la téléportation a lieu à la fin. Il est rejoué à chaque passage (nouvelle URL blob). */
-const PORTAL_GIF_URL = 'assets/videos/transition portail jour.gif?v=1';
-let _portalGif = null;          // { bytes: ArrayBuffer, ms }
+/* Transition du portail : courte vidéo MP4 muette (assets/videos/transition-portail-jour.mp4, 150 Ko ; remplace l'ancien GIF de 3 Mo).
+   La téléportation a lieu à la fin de la vidéo (événement « ended », avec une minuterie de secours si la lecture échoue). Rejouée à chaque passage. */
+const PORTAL_VIDEO_URL = 'assets/videos/transition-portail-jour.mp4?v=1';
 let _portalGifTimer = 0;
-let _portalImgEl = null;
-
-function _gifDurationMs(buf) {          // lit les blocs du GIF (pas de recherche d'octets : les données d'image peuvent contenir 21 F9)
-  const d = new Uint8Array(buf); let i = 13, total = 0;
-  if (d[10] & 0x80) i += 3 << ((d[10] & 7) + 1);
-  while (i < d.length) {
-    const b = d[i];
-    if (b === 0x21) {
-      if (d[i + 1] === 0xF9) { const t = d[i + 4] | (d[i + 5] << 8); total += (t < 2 ? 10 : t) * 10; }
-      i += 2; while (i < d.length && d[i] !== 0) i += d[i] + 1; i++;
-    } else if (b === 0x2C) {
-      const fl = d[i + 9]; i += 10; if (fl & 0x80) i += 3 << ((fl & 7) + 1);
-      i++; while (i < d.length && d[i] !== 0) i += d[i] + 1; i++;
-    } else break;
-  }
-  return total;
-}
+let _portalImgEl = null;        // l'élément <video> de la transition
 
 function _ensurePortalVideo() {
   if (_portalVideoOverlay) return;
@@ -4800,31 +4782,27 @@ function _ensurePortalVideo() {
     'display:flex','align-items:center','justify-content:center',
     'visibility:hidden','opacity:0','transition:opacity .3s ease'
   ].join(';');
-  const img = document.createElement('img');
-  img.id = 'portalTransitionGif'; img.alt = ''; img.draggable = false;
-  img.style.cssText = 'width:100vw;height:100vh;object-fit:cover;background:#000;';
-  overlay.appendChild(img);
+  const vid = document.createElement('video');
+  vid.id = 'portalTransitionVideo'; vid.muted = true; vid.playsInline = true; vid.preload = 'auto'; vid.setAttribute('playsinline', '');
+  vid.style.cssText = 'width:100vw;height:100vh;object-fit:cover;background:#000;';
+  vid.addEventListener('ended', () => { if (_portalVideoPending) _onPortalVideoEnd(); });
+  overlay.appendChild(vid);
   document.body.appendChild(overlay);
   _portalVideoOverlay = overlay;
-  _portalImgEl = img;
+  _portalImgEl = vid;
 }
 
 function _showPortalVideo(dest, type) {
   _ensurePortalVideo();
   _portalVideoPending = { dest: dest.clone(), type };
-  const play = () => {
-    const ms = Math.max(800, Math.min(9000, _portalGif.ms || 2500));
-    const url = URL.createObjectURL(new Blob([_portalGif.bytes], { type: 'image/gif' }));
-    _portalImgEl.onload = () => { if (_portalImgEl.dataset.blob === url) URL.revokeObjectURL(url); };
-    _portalImgEl.dataset.blob = url; _portalImgEl.src = url;                    // nouvelle URL : le GIF repart de la première image
-    _portalVideoOverlay.style.visibility = 'visible';
-    requestAnimationFrame(() => { _portalVideoOverlay.style.opacity = '1'; });
-    clearTimeout(_portalGifTimer); _portalGifTimer = setTimeout(_onPortalVideoEnd, ms);
-  };
-  if (_portalGif) { play(); return; }
-  fetch(PORTAL_GIF_URL).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-    .then((bytes) => { _portalGif = { bytes, ms: _gifDurationMs(bytes) }; play(); })
-    .catch((e) => { console.warn('[Portail] transition indisponible :', e); _onPortalVideoEnd(); });
+  const v = _portalImgEl;
+  if (!v.getAttribute('src')) v.src = PORTAL_VIDEO_URL;
+  try { v.currentTime = 0; } catch (_) {}
+  _portalVideoOverlay.style.visibility = 'visible';
+  requestAnimationFrame(() => { _portalVideoOverlay.style.opacity = '1'; });
+  const p = v.play();
+  if (p && p.catch) p.catch((e) => { console.warn('[Portail] transition indisponible :', e); _onPortalVideoEnd(); });
+  clearTimeout(_portalGifTimer); _portalGifTimer = setTimeout(_onPortalVideoEnd, 9000);   // secours : la vidéo dure ~5 s
 }
 
 function _onPortalVideoEnd() {
@@ -4833,7 +4811,7 @@ function _onPortalVideoEnd() {
   _portalVideoOverlay.style.opacity = '0';
   setTimeout(() => {
     _portalVideoOverlay.style.visibility = 'hidden';
-    if (_portalImgEl) _portalImgEl.removeAttribute('src');
+    if (_portalImgEl) _portalImgEl.pause();
     if (_portalVideoPending) {
       playerPos.copy(_portalVideoPending.dest);
       _portalCooldown = PORTAL_COOLDOWN_SEC;
@@ -5533,7 +5511,7 @@ function exit() {
   _portalCooldown = 0;
   _portalHold     = null;
   clearTimeout(_portalGifTimer); _portalGifTimer = 0;
-  if (_portalImgEl) _portalImgEl.removeAttribute('src');
+  if (_portalImgEl) _portalImgEl.pause();
   _portalVideoPending = null;
   if (_portalVideoOverlay) {
     _portalVideoOverlay.style.visibility = 'hidden';

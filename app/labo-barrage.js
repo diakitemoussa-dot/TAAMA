@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { detectQuality } from './device-quality.js?v=9';
+import { detectQuality } from './device-quality.js?v=10';
 import { LABO_MOVE, moveLabo } from './labo-position.js?v=3';
 
 const M = window.MosqueScene;
@@ -163,7 +163,7 @@ function setupHouse(gltf, info) {
   state.glow = new THREE.Points(geo, state.glowMat); state.glow.frustumCulled = false; state.glow.raycast = () => {}; state.glow.visible = false; M.scene.add(state.glow);
   state.pool = [];
   const k = POOL[detectQuality()] ?? 3;
-  for (let i = 0; i < k; i++) { const L = new THREE.PointLight(0xffb866, 0, 16, 2); L.castShadow = false; M.scene.add(L); state.pool.push(L); }
+  for (let i = 0; i < k; i++) { const L = M.takeLight ? M.takeLight('point', 0xffb866, 0, 16, 2) : new THREE.PointLight(0xffb866, 0, 16, 2); L.castShadow = false; if (!L.parent) M.scene.add(L); state.pool.push(L); }
   console.log('[MAISON-TAPAMA] posée ·', meshes.length, 'maillages ·', lamps.length, 'ampoules');
 }
 

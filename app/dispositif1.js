@@ -16,7 +16,7 @@
      -> carte vers le labo -> labo stade 2 -> fin du chapitre. État dans localStorage (clés taama.*), reprise de partie incluse.
    ========================================================== */
 import * as THREE from 'three';
-import { mediaUrl } from './device-quality.js?v=9';
+import { mediaUrl } from './device-quality.js?v=10';
 import { LABO, LABO_HAUTEUR } from './labo-position.js?v=3';
 
 const M = window.MosqueScene;

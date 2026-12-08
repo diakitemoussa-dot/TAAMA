@@ -6,7 +6,7 @@
    la lecture ne peut pas saccader ni attendre le réseau. Si le préchargement échoue, la cinématique se lit en streaming comme avant.
    Logique pure (pickCinematic) : testée sous Node (tests/intro-video.test.mjs).
    ========================================================== */
-import { currentBytesPlan } from './device-quality.js?v=9';
+import { currentBytesPlan } from './device-quality.js?v=10';
 
 export const CINE = {
   h264: 'assets/videos/taama-intro-h264-720p.mp4',          // H.264 720p (1,8 Mo), lu PARTOUT : décodé par la puce vidéo de presque tous les appareils (l'AV1, décodé par le processeur, saccadait)

@@ -21,10 +21,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
-import { heroUrl, getHero } from './hero.js?v=9';
+import { heroUrl, getHero } from './hero.js?v=11';
 import { hideFirearms } from './weapon-hide.js?v=1';
 import { smoothValues, dampValues } from './clip-smooth.js?v=2';
-import { useMeshopt, loadModel } from './gltf-extras.js?v=2';
+import { useMeshopt, loadModel } from './gltf-extras.js?v=3';
 const DRONE_URL = 'assets/models/drone.glb';
 const DRACO_PATH = 'assets/vendor/three/examples/jsm/libs/draco/';   // décodeurs Draco locaux (plus de dépendance à gstatic)
 /* Enchaînement des poses du menu (en boucle, fondu de 0,6 s) : repos -> regard autour (long repos) -> tireur d'élite -> agenouillé.

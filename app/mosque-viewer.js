@@ -15,8 +15,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { TileStreamer } from './spatial-streaming.js?v=3';
-import { detectQuality, QUALITY_PRESETS, createDynamicRes, currentBytesPlan } from './device-quality.js?v=9';
-import { loadCity } from './gltf-extras.js?v=2';
+import { detectQuality, QUALITY_PRESETS, createDynamicRes, currentBytesPlan } from './device-quality.js?v=10';
+import { loadCity } from './gltf-extras.js?v=3';
 import { SketchPass, sketchWanted, addDepthTargets } from './sketch-style.js?v=6';
 
 const canvas    = document.getElementById('mosqueCanvas');
@@ -32,17 +32,20 @@ const VIDEO_CREPISSAGE = '';
 /* ---------- Renderer ---------- */
 const QUALITY = detectQuality();
 const QUALITY_PRESET = QUALITY_PRESETS[QUALITY];
+/* Interrupteurs de mesure (voir docs/mesure-performance.md) : ?noshadows=1 coupe les ombres ; ?dpr=1 limite la résolution de dessin (1 = 1 pixel d'écran par pixel dessiné). */
+const NO_SHADOWS = /[?&]noshadows=1/.test(location.search);
+const DPR_CAP = (() => { const m = /[?&]dpr=([0-9.]+)/.exec(location.search); return m ? Math.max(0.5, Math.min(3, +m[1])) : Infinity; })();
 // antialias matériel (MSAA) seulement sur PC : coûteux sur les GPU mobiles ; sur mobile la résolution ×2 lisse déjà l'image
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: QUALITY === 'high' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, QUALITY_PRESET.maxPixelRatio));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, QUALITY_PRESET.maxPixelRatio, DPR_CAP));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 // Rendu fidèle aux couleurs (comme l'aperçu Blender) — ACES assombrissait trop l'argile
 renderer.toneMapping = THREE.NoToneMapping;
-renderer.shadowMap.enabled = QUALITY_PRESET.shadows;
+renderer.shadowMap.enabled = QUALITY_PRESET.shadows && !NO_SHADOWS;
 // filtre des ombres selon le palier (PC : PCFSoft comme avant ; mobile : filtre plus léger)
 renderer.shadowMap.type = { basic: THREE.BasicShadowMap, pcf: THREE.PCFShadowMap, pcfsoft: THREE.PCFSoftShadowMap }[QUALITY_PRESET.shadowType] || THREE.PCFSoftShadowMap;
 // résolution dynamique (mobile seulement) : baisse d'un cran si < 40 fps pendant 2 s, remonte si stable
-const dynRes = createDynamicRes({ min: QUALITY_PRESET.minPixelRatio, max: Math.min(window.devicePixelRatio, QUALITY_PRESET.maxPixelRatio) });
+const dynRes = createDynamicRes({ min: Math.min(QUALITY_PRESET.minPixelRatio, DPR_CAP), max: Math.min(window.devicePixelRatio, QUALITY_PRESET.maxPixelRatio, DPR_CAP) });
 
 /* ---------- Scène + fog atmosphérique ---------- */
 const scene = new THREE.Scene();
@@ -158,7 +161,7 @@ function renderSelectiveBloom(){
 /* ---------- Lumières (extérieur, coucher de soleil) ---------- */
 const sun = new THREE.DirectionalLight(0xffb877, 1.3);   // lumière dorée, soleil bas
 sun.position.set(-245, 74, -245);                         // aligné sur le soleil du ciel (sky.js)
-sun.castShadow = true;
+sun.castShadow = !NO_SHADOWS;
 sun.shadow.mapSize.set(QUALITY_PRESET.shadowSize, QUALITY_PRESET.shadowSize);   // PC : 4096 comme avant
 sun.shadow.camera.near   =   1;
 sun.shadow.camera.far    = 700;
@@ -176,6 +179,31 @@ scene.add(amb);
 const moonLight = new THREE.DirectionalLight(0xaec4f0, 0);  // clair de lune (piloté par daycycle.js)
 moonLight.position.set(160, 240, -160);
 scene.add(moonLight);
+
+/* ---------- Réserve de lumières ----------
+   Sur iPhone, ajouter une PointLight / SpotLight APRÈS le préchauffage des shaders change le nombre de lumières : three.js recompile alors TOUS
+   les matériaux éclairés, de façon synchrone (gel de plusieurs secondes). Les lampadaires, la maison Tapama, la voiture et le mode sanctuaire
+   ajoutaient leurs lumières tard. Elles sont donc toutes créées ici, avant le préchauffage (intensité 0), et les modules les PRENNENT
+   avec window.MosqueScene.takeLight('point' | 'spot') au lieu d'en créer : le nombre de lumières ne change plus jamais. */
+const LIGHT_POOL_N = { low: 0, mid: 2, high: 3 }[QUALITY] ?? 3;        // même table que city-lights.js et labo-barrage.js
+const LIGHT_RESERVE = { point: [], spot: [] };
+{
+  const headlights = QUALITY_PRESETS[QUALITY] ? QUALITY_PRESETS[QUALITY].headlights !== false : true;
+  const nPoint = LIGHT_POOL_N * 2 + (QUALITY !== 'low' ? 1 : 0) + (headlights ? 1 : 0);   // lampadaires + maison Tapama + sanctuaire + plafonnier
+  const nSpot = headlights ? 2 : 0;                                                       // phares
+  for (let i = 0; i < nPoint; i++) { const L = new THREE.PointLight(0xffffff, 0, 10, 2); L.castShadow = false; L.userData.reserve = true; scene.add(L); LIGHT_RESERVE.point.push(L); }
+  for (let i = 0; i < nSpot; i++) { const L = new THREE.SpotLight(0xffffff, 0, 10, 0.5, 0.5, 1); L.castShadow = false; L.userData.reserve = true; scene.add(L); LIGHT_RESERVE.spot.push(L); }
+}
+function takeLight(kind, color, intensity, distance, decay) {
+  let L = LIGHT_RESERVE[kind] && LIGHT_RESERVE[kind].pop();
+  if (!L) {
+    console.warn('[Lumières] réserve épuisée (' + kind + ') : une lumière est créée en plus (recompilation des shaders possible)');
+    L = kind === 'spot' ? new THREE.SpotLight() : new THREE.PointLight(); L.castShadow = false; scene.add(L);
+  }
+  L.visible = true; if (color !== undefined) L.color.set(color); L.intensity = intensity ?? 0;
+  if (distance !== undefined) L.distance = distance; if (decay !== undefined) L.decay = decay;
+  return L;
+}
 
 /* ---------- Collines d'horizon (illusion de relief autour du village) ---------- */
 function addHills(center, R, groundY = 0) {
@@ -530,7 +558,9 @@ function loadNewCity() {
           if (QUALITY === 'low' && /^Arbres_F/i.test(n)) o.visible = false;   // arbres lointains : pas sur mobile
           if (water) o.renderOrder = 1;
         });
-        try { const n = splitCityCells(city); console.info('[Bulle] maisons découpées en', n, 'cases de 100 m'); } catch (e) { console.warn('[Bulle] découpage impossible :', e); }
+        console.info('[Ville] modèle reçu et décodé, découpage en cases…');
+        const tSplit = performance.now();
+        if (!/[?&]bubble=0/.test(location.search)) { try { const n = splitCityCells(city); console.info('[Bulle] maisons découpées en', n, 'cases de 100 m —', Math.round(performance.now() - tSplit), 'ms'); } catch (e) { console.warn('[Bulle] découpage impossible :', e); } }   // ?bubble=0 : pas de découpage (mesure)
         scene.add(city);
         try { startBubble(scene, camera); } catch (e) { console.warn('[Bulle] indisponible :', e); }
         newCityLoaded = true;
@@ -715,7 +745,7 @@ window.startMosqueScene = () => {
 
 /* ---------- API partagée pour le mode jeu (drone-game.js) ---------- */
 window.MosqueScene = {
-  scene, camera, renderer, controls,
+  scene, camera, renderer, controls, takeLight,
   viewOverview, viewTarget,
   get domeRadius(){ return domeR; },
   get mosqueBox(){ return mosqueBox; },
@@ -751,8 +781,8 @@ window.MosqueScene = {
   get loaded(){ return loaded; },
   get warm(){ return warmDone; },
   setShadows(on){                       // Options › Ombres portées
-    renderer.shadowMap.enabled = !!on;
-    sun.castShadow = !!on;
+    renderer.shadowMap.enabled = !!on && !NO_SHADOWS;
+    sun.castShadow = !!on && !NO_SHADOWS;
     scene.traverse((o) => {
       const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
       ms.forEach((m) => { m.needsUpdate = true; });
@@ -760,8 +790,8 @@ window.MosqueScene = {
   },
   applyQuality(level){                  // Options › Qualité graphique (la résolution change tout de suite ; les tuiles au prochain lancement)
     const p = QUALITY_PRESETS[level] || QUALITY_PRESET;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, p.maxPixelRatio));
-    dynRes.reset(Math.min(window.devicePixelRatio, p.maxPixelRatio), p.minPixelRatio);     // bornes du nouveau palier (le minimum n'était pas mis à jour)
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, p.maxPixelRatio, DPR_CAP));
+    dynRes.reset(Math.min(window.devicePixelRatio, p.maxPixelRatio, DPR_CAP), Math.min(p.minPixelRatio, DPR_CAP));     // bornes du nouveau palier (le minimum n'était pas mis à jour)
     resize();
     return p;
   },

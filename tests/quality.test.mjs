@@ -133,10 +133,9 @@ test('réseau : downlink de navigator.connection (peu fiable) = seuils plus indu
 test('variantes mobiles : candidats (variante puis original), query conservée, PC = original seul', () => {
   assert.deepEqual(modelVariantUrls('assets/models/personnage-joueur-gadget.glb?v=4', true),
     ['assets/models/personnage-joueur-gadget-mobile.glb?v=4', 'assets/models/personnage-joueur-gadget.glb?v=4']);
-  assert.deepEqual(modelVariantUrls('assets/models/droneN.glb?v=1', true), ['assets/models/droneN-mobile.glb?v=1', 'assets/models/droneN.glb?v=1']);
-  assert.deepEqual(modelVariantUrls('assets/models/droneN.glb?v=1', false), ['assets/models/droneN.glb?v=1']);
+  assert.deepEqual(modelVariantUrls('assets/models/personnage-joueur-gadget.glb?v=4', false), ['assets/models/personnage-joueur-gadget.glb?v=4']);
   assert.deepEqual(modelVariantUrls('assets/models/drone.glb', true), ['assets/models/drone.glb']);   // pas de variante connue
-  assert.deepEqual(modelVariantUrls('droneN.glb', true), ['droneN-mobile.glb', 'droneN.glb']);
+  assert.deepEqual(modelVariantUrls('personnage-joueur-gadget.glb', true), ['personnage-joueur-gadget-mobile.glb', 'personnage-joueur-gadget.glb']);
 });
 test('ville : KTX2 > JPEG mobile > original ; sans compression GPU pas de KTX2 ; PC = original', () => {
   assert.deepEqual(cityCandidates(true, true), ['djenne-ville-leger-mobile-ktx2.glb', 'djenne-ville-leger-mobile.glb', 'djenne-ville-leger.glb']);

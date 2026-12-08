@@ -19,7 +19,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import * as WL from './water-logic.js?v=8';
 import { createCarDashboard } from './car-dashboard.js?v=16';
 import { createCargo } from './car-cargo.js?v=2';
-import { heroCarUrl } from './hero.js?v=9';
+import { heroCarUrl } from './hero.js?v=11';
 
 const M = window.MosqueScene;
 const URL_GLB = 'assets/models/voiture-djenne.glb?v=4';
@@ -242,11 +242,11 @@ function load() {
     }
     // éclairage intérieur : plafonnier chaud + lueur verte du tableau de bord
     const REAL_HEADLIGHTS = !window.Quality || window.Quality.preset.headlights !== false;   // palier économique : cônes émissifs seulement (une lumière de moins = shaders plus légers)
-    car.dome = new THREE.PointLight(0xffe0a8, 0, 5.5, 1.6); car.dome.position.set(0, 2.07, 0.1); car.dome.visible = REAL_HEADLIGHTS; g.add(car.dome);
+    car.dome = (REAL_HEADLIGHTS && M.takeLight) ? M.takeLight('point', 0xffe0a8, 0, 5.5, 1.6) : new THREE.PointLight(0xffe0a8, 0, 5.5, 1.6); car.dome.position.set(0, 2.07, 0.1); car.dome.visible = REAL_HEADLIGHTS; g.add(car.dome);   // lumière de la réserve : pas de recompilation des shaders
     // phares : deux vraies lumières (nombre constant)
     for (const n of ['Phare_G', 'Phare_D']) {
-      const L = new THREE.SpotLight(0xfff0d0, 0, 95, 0.52, 0.55, 1.2); L.castShadow = false; L.visible = REAL_HEADLIGHTS;
-      const tgt = new THREE.Object3D(); M.scene.add(L); M.scene.add(tgt); L.target = tgt;
+      let L; if (REAL_HEADLIGHTS && M.takeLight) { L = M.takeLight('spot', 0xfff0d0, 0, 95); L.angle = 0.52; L.penumbra = 0.55; L.decay = 1.2; } else L = new THREE.SpotLight(0xfff0d0, 0, 95, 0.52, 0.55, 1.2); L.castShadow = false; L.visible = REAL_HEADLIGHTS;
+      const tgt = new THREE.Object3D(); if (!L.parent) M.scene.add(L); M.scene.add(tgt); L.target = tgt;
       // (spot et cible en coordonnées monde : pas enfants de la voiture)
       car.lights.push({ L, tgt, anchor: car.anchors[n] });
     }

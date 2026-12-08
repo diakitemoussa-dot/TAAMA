@@ -74,6 +74,7 @@ M?.addFrameHook(() => {
     if (++tries % 20 !== 0 || !M.loaded || !M.newCity) return;
     done = true;
     if (/[?&]oldtrees=1/.test(location.search)) return;
+    if (/[?&]notrees=1/.test(location.search)) { M.scene.traverse((o) => { if (o.isMesh && /^Arbres_/i.test(o.name || '')) o.visible = false; }); return; }   // ?notrees=1 : aucun arbre (mesure de performance)
     try {
       const t0 = performance.now();
       const { data, n, meshes } = extractTrees(M.scene);

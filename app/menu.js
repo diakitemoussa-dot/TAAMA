@@ -86,7 +86,6 @@ const toastEl  = document.getElementById('gmToast');
 
 const MODELS_INFO = [
   { id: 'drone',    ico: '🚁', name: 'Drone classique',    desc: 'Agile et précis — l\'engin des missions.' },
-  { id: 'vaisseau', ico: '🛸', name: 'Vaisseau du désert', desc: 'Plus grand, vol planant — pour les explorateurs.' },
 ];
 
 let selected = 'drone';
