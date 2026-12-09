@@ -103,3 +103,100 @@ export function inView(camX, camZ, fwdX, fwdZ, x, z, maxDist = 110, minDot = 0.4
 export const ROBES = [0x2f4a7a, 0x3b5f8f, 0xc9b27a, 0xe8dcc0, 0x7a3b2a, 0x9a6a3a, 0x4e6b45, 0xd4a94e, 0x6d4a7a, 0xb85a3a, 0xeeeeee, 0x23364f];
 export const WRAPS = [0xe8dcc0, 0x2a1a0f, 0xa23a22, 0xd4a94e, 0x3b5f8f, 0xffffff];
 export const SKINS = [0x5a3825, 0x6b4630, 0x7a5238, 0x8a5e40, 0x9a6c4a];
+
+/* ==========================================================
+   HEURES DE LA NUIT — les habitants rentrent chez eux à partir de 23 h et ressortent à partir de 5 h
+   ========================================================== */
+/** Part de la foule présente à l'heure h (0-24) : 1 le jour ; elle fond de 23 h à 0 h 30 ; personne jusqu'à 5 h ; elle revient de 5 h à 6 h 30. */
+export function crowdPresence(h) {
+  h = ((h % 24) + 24) % 24;
+  if (h >= 23) return Math.max(0, 1 - (h - 23) / 1.5);
+  if (h < 0.5) return Math.max(0, (0.5 - h) / 1.5);
+  if (h < 5) return 0;
+  if (h < 6.5) return (h - 5) / 1.5;
+  return 1;
+}
+/** Un habitant est dehors si la présence dépasse son seuil personnel thr ∈ [0,1[ : ils rentrent un par un, pas tous d'un coup. */
+export const isOutside = (presence, thr) => presence > thr;
+
+/* ==========================================================
+   RÉACTION À LA VOITURE — esquive, chute, relevé (sans DOM ni Three.js)
+   ----------------------------------------------------------
+   car = { x, z, yaw, speed } (yaw : le devant de la voiture est (sin yaw, cos yaw) ; speed < 0 en marche arrière).
+   Un piéton devant la voiture saute ou fait un pas de côté ; si elle l'atteint quand même, il tombe, reste au sol un moment, puis se relève.
+   Un marcheur porte w.rx = null | { type:'dodge', … } | { type:'fall', … }.
+   ========================================================== */
+export const CAR_BOX = { halfW: 1.0, halfL: 2.8 };     // demi-largeur et demi-longueur du pick-up (m)
+export const FALL_T = 0.75, LIE_T = [2.5, 4.0], RISE_T = 1.2;       // chute, temps au sol (aléatoire), relevé (s)
+export const DODGE = { out: 0.45, hold: 1.5, back: 1.1, dist: 2.7, hop: 0.5 };   // pas de côté, attente, retour (s) ; distance et hauteur du saut (m)
+const smooth = (u) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
+const easeOut = (u) => { u = Math.min(1, Math.max(0, u)); return 1 - (1 - u) * (1 - u); };
+
+/** Position (x, z) dans le repère de la voiture : fwd = vers l'avant, lat = vers la droite (m). */
+export function carFrame(car, x, z, out = {}) {
+  const dx = x - car.x, dz = z - car.z, s = Math.sin(car.yaw), c = Math.cos(car.yaw);
+  out.fwd = dx * s + dz * c; out.lat = dx * c - dz * s; return out;
+}
+
+/** 'hit' : la voiture est sur lui · 'dodge' : elle arrive vers lui · null : pas de danger. Voiture presque arrêtée = pas de danger. */
+export function carThreat(car, x, z) {
+  const v = Math.abs(car.speed); if (!(v > 1.2)) return null;
+  const f = carFrame(car, x, z), ahead = f.fwd * (car.speed >= 0 ? 1 : -1);
+  if (Math.abs(f.lat) < CAR_BOX.halfW + 0.25 && Math.abs(f.fwd) < CAR_BOX.halfL) return 'hit';
+  if (Math.abs(f.lat) < CAR_BOX.halfW + 1.3 && ahead >= CAR_BOX.halfL && ahead < CAR_BOX.halfL + Math.max(4, v * 1.15)) return 'dodge';
+  return null;
+}
+
+/** Le piéton s'écarte de la trajectoire (saut une fois sur deux). side = côté du piéton par rapport à la voiture. */
+export function startDodge(w, car, rnd = Math.random) {
+  const f = carFrame(car, w.px ?? 0, w.pz ?? 0), side = Math.abs(f.lat) < 0.2 ? (rnd() < 0.5 ? -1 : 1) : (f.lat >= 0 ? 1 : -1);
+  w.rx = { type: 'dodge', t: 0, ux: Math.cos(car.yaw) * side, uz: -Math.sin(car.yaw) * side, hop: rnd() < 0.5 };
+}
+/** Même chose mais en choisissant la direction (ux, uz) — utilisé quand un mur bloque un côté. */
+export function startDodgeDir(w, ux, uz, rnd = Math.random) { w.rx = { type: 'dodge', t: 0, ux, uz, hop: rnd() < 0.5 }; }
+
+/** La voiture le heurte : il est poussé dans le sens de la marche, tombe, reste étendu, puis se relève. */
+export function startFall(w, car, rnd = Math.random) {
+  const sg = car.speed >= 0 ? 1 : -1, hx = Math.sin(car.yaw) * sg, hz = Math.cos(car.yaw) * sg;
+  const f = carFrame(car, w.px ?? 0, w.pz ?? 0), sd = f.lat >= 0 ? 1 : -1;
+  let dx = hx + 0.35 * Math.cos(car.yaw) * sd, dz = hz - 0.35 * Math.sin(car.yaw) * sd; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
+  w.rx = { type: 'fall', t: 0, dx, dz, slide: Math.min(2.6, Math.max(0.8, 0.5 + 0.1 * Math.abs(car.speed))), lie: LIE_T[0] + rnd() * (LIE_T[1] - LIE_T[0]) };
+}
+
+/** Fait avancer la réaction de dt secondes. Renvoie true si le marcheur peut marcher (aucune réaction en cours, ou retour de l'esquive). */
+export function updateReaction(w, dt) {
+  const r = w.rx; if (!r) return true;
+  r.t += dt;
+  if (r.type === 'dodge') {
+    const total = DODGE.out + DODGE.hold + DODGE.back;
+    if (r.t >= total) { w.rx = null; return true; }
+    return r.t >= DODGE.out + DODGE.hold;
+  }
+  if (r.t >= FALL_T + r.lie + RISE_T) { w.rx = null; return true; }
+  return false;
+}
+
+/** Décalage (ox, oz, oy), inclinaison tilt (rad) autour de l'axe horizontal (ax, 0, az) ; tout à 0 sans réaction. */
+export function reactionPose(w, out = {}) {
+  out.ox = out.oz = out.oy = out.tilt = 0; out.ax = 1; out.az = 0; out.down = false;
+  const r = w.rx; if (!r) return out;
+  if (r.type === 'dodge') {
+    const t = r.t, m = t < DODGE.out ? easeOut(t / DODGE.out) : t < DODGE.out + DODGE.hold ? 1 : 1 - smooth((t - DODGE.out - DODGE.hold) / DODGE.back);
+    out.ox = r.ux * DODGE.dist * m; out.oz = r.uz * DODGE.dist * m;
+    if (r.hop && t < DODGE.out + 0.1) out.oy = Math.sin(Math.PI * Math.min(1, t / (DODGE.out + 0.1))) * DODGE.hop;
+    return out;
+  }
+  const u = Math.min(1, r.t / FALL_T), rise = (r.t - FALL_T - r.lie) / RISE_T;
+  const slide = r.slide * easeOut(u);
+  out.ox = r.dx * slide; out.oz = r.dz * slide; out.ax = r.dz; out.az = -r.dx; out.down = true;
+  if (r.t < FALL_T) { out.tilt = (Math.PI / 2) * smooth(u); out.oy = Math.sin(Math.PI * u) * 0.3; }
+  else if (rise <= 0) { out.tilt = Math.PI / 2; out.oy = 0.1; }
+  else { out.tilt = (Math.PI / 2) * (1 - smooth(rise)); out.oy = 0.1 * (1 - smooth(rise)); }
+  return out;
+}
+
+/** Demi-tour sur place (un mur barre la route) : même point, direction inverse, même côté de la piste. */
+export function turnBack(w) {
+  const t = w.a; w.a = w.b; w.b = t;
+  w.s = Math.max(0, w.len - w.s); w.side = -w.side; w.prev = -1; w.pause = 0.3;
+}

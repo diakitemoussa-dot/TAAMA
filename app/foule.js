@@ -8,12 +8,15 @@
      bijoux (collier, boucles, bracelets), cheveux courts ou foulard noué. Teints, tenues et tailles tirés au hasard (adultes et enfants).
    • Un seul dessin par silhouette (InstancedMesh) ; la marche (hanches, genoux, épaules, coudes, rebond) est animée dans le vertex shader.
    • Ils suivent le graphe routier (foule-logic.js), apparaissent hors du champ de vue entre 38 et 150 m de la caméra et disparaissent
-     au-delà de 190 m. Ni collision ni effet sur le jeu. Nombre et finesse du modèle selon la qualité de l'appareil.
+     au-delà de 190 m. Nombre et finesse du modèle selon la qualité de l'appareil.
+   • Règles : ils ne traversent pas les murs (maisons, bibliothèque, labo de Tapama, mosquée : un rayon devant eux, demi-tour si un mur barre la route) ;
+     devant la voiture ils sautent ou s'écartent ; si elle les touche, ils tombent, restent au sol un moment puis se relèvent ;
+     ils rentrent chez eux peu à peu à partir de 23 h et ressortent à partir de 5 h (foule-logic.js : crowdPresence).
    • ?nofoule=1 dans l'adresse : désactivée. window.Foule : état (count, active, meshes).
    ========================================================== */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as L from './foule-logic.js?v=4';
+import * as L from './foule-logic.js?v=5';
 
 const M = window.MosqueScene;
 const S = { ready: false, n: 0, meshes: [], walkers: [], nodes: null, adj: null, grid: null, sols: null, hy: new Map(), t: 0, level: 'mid', rays: 0, tris: 0 };
@@ -317,15 +320,45 @@ function groundY(x, z) {
 
 const pose = {}, Q = new THREE.Quaternion(), V = new THREE.Vector3(), SC = new THREE.Vector3(), MAT = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0);
 const fwd = new THREE.Vector3(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
+const RP = {}, TA = new THREE.Vector3(), Q2 = new THREE.Quaternion();
+
+/* ---------- Murs : un rayon devant le marcheur contre les colliders du jeu (maisons Bat_*, bibliothèque, labo, mosquée…) ---------- */
+const SKIP_OBS = /^Sol_|^Voiture_Collider|Plateforme|Tapis|land|^Cube015$|^Plane012$/i;      // sols et plateformes : on marche dessus
+let obs = null, obsLen = -1;
+function obstacles() {                                            // null tant que les colliders ne sont pas prêts (ouverture du jeu)
+  const SM = window.SanctuaryMode, all = SM && SM.colliders && SM.colliders();
+  if (!all || !all._done) return null;
+  if (obsLen !== all.length) { obs = all.filter((o) => !SKIP_OBS.test(o.name || '')); obsLen = all.length; }
+  return obs;
+}
+const wray = new THREE.Raycaster(), WO = new THREE.Vector3(), WD = new THREE.Vector3();
+wray.firstHitOnly = true;
+function wallAhead(x, y, z, dx, dz, dist) {
+  const o = obstacles(); if (!o || !o.length) return false;
+  WD.set(dx, 0, dz); wray.near = 0; wray.far = dist;
+  for (const h of [0.55, 1.3]) { WO.set(x, y + h, z); wray.set(WO, WD); S.rays++; if (wray.intersectObjects(o, false).length) return true; }
+  return false;
+}
+function carState() {
+  const V = window.Vehicle; if (!V || !V.loaded || V.state !== 'drive') return null;
+  const p = V.position; return { x: p.x, z: p.z, yaw: V.yaw, speed: V.speed };
+}
+function dodgeSafe(w, car) {                                      // s'écarte du côté libre ; si aucun côté n'est libre, il ne peut rien faire
+  L.startDodge(w, car); const r = w.rx, gy0 = groundY(w.px, w.pz); if (!Number.isFinite(gy0)) return;
+  if (wallAhead(w.px, gy0, w.pz, r.ux, r.uz, 3)) { if (!wallAhead(w.px, gy0, w.pz, -r.ux, -r.uz, 3)) { r.ux = -r.ux; r.uz = -r.uz; } else w.rx = null; }
+}
 
 function place(w) {                                              // matrice et animation de l'instance ; false si le sol est introuvable
   L.walkerPose(w, S.nodes, pose);
   const y0 = nodeY(w.a), y1 = nodeY(w.b); if (!Number.isFinite(y0) || !Number.isFinite(y1)) return false;
   const m = S.meshes[w.k];
-  Q.setFromAxisAngle(UP, pose.yaw); let gyy = groundY(pose.x, pose.z); if (!Number.isFinite(gyy)) gyy = y0 + (y1 - y0) * pose.f;
-  V.set(pose.x, gyy + 0.03, pose.z); SC.setScalar(w.scale);
+  const rx = w.rx ? L.reactionPose(w, RP) : null;                // esquive ou chute : décalage, saut, inclinaison
+  w.px = pose.x + (rx ? rx.ox : 0); w.pz = pose.z + (rx ? rx.oz : 0);
+  Q.setFromAxisAngle(UP, pose.yaw); let gyy = groundY(w.px, w.pz); if (!Number.isFinite(gyy)) gyy = y0 + (y1 - y0) * pose.f;
+  V.set(w.px, gyy + 0.03 + (rx ? rx.oy : 0), w.pz); SC.setScalar(w.scale);
+  if (rx && rx.tilt > 0.001) { TA.set(rx.ax, 0, rx.az); Q2.setFromAxisAngle(TA, rx.tilt); Q.premultiply(Q2); }     // bascule autour des pieds
   MAT.compose(V, Q, SC); m.setMatrixAt(w.i, MAT);
-  m.geometry.attributes.iAnim.setXYZW(w.i, w.phase, w.pause > 0 ? 0 : 1, w.kind === 1 || w.kind === 2 ? 1 : 0, w.bright);
+  m.geometry.attributes.iAnim.setXYZW(w.i, w.phase, w.pause > 0 || !w.canWalk ? 0 : 1, w.kind === 1 || w.kind === 2 ? 1 : 0, w.bright);
   return true;
 }
 
@@ -338,20 +371,38 @@ function spawn(w, cam) {
     L.walkerPose(nw, S.nodes, pose);
     if (L.inView(cam.x, cam.z, fwd.x, fwd.z, pose.x, pose.z, L.SPAWN_MAX)) continue;           // pas devant les yeux du joueur
     if (!Number.isFinite(nodeY(a)) || !Number.isFinite(nodeY(b))) continue;
-    const { k, i, kind } = w; Object.assign(w, nw, { k, i, kind }); return true;
+    const { k, i, kind } = w; Object.assign(w, nw, { k, i, kind, rx: null, canWalk: true, chk: Math.random() * 0.3 }); return true;
   }
   return false;
 }
 
 function update(dt) {
   const cam = M.camera.position, n = S.walkers.length;
+  const presence = L.crowdPresence(window.DayCycle ? window.DayCycle.now() : 12);        // 0 la nuit (23 h → 5 h), 1 le jour
+  const car = carState(), walls = obstacles();
+  M.camera.getWorldDirection(fwd);
   let alive = 0;
   for (let q = 0; q < n; q++) {
     const w = S.walkers[q], m = S.meshes[w.k];
-    if (!w.on) { if (S.t > w.retry && spawn(w, cam)) { dress(w); w.on = true; } else { w.retry = S.t + 1.5; continue; } }
-    if (!L.advanceWalker(w, dt, S.nodes, S.adj) || !place(w)) { w.on = false; m.setMatrixAt(w.i, ZERO); continue; }
+    const out = L.isOutside(presence, w.thr);
+    if (!w.on) { if (out && S.t > w.retry && spawn(w, cam)) { dress(w); w.on = true; } else { w.retry = S.t + 1.5; continue; } }
+    w.canWalk = L.updateReaction(w, dt);
+    if ((w.canWalk && !L.advanceWalker(w, dt, S.nodes, S.adj)) || !place(w)) { w.on = false; m.setMatrixAt(w.i, ZERO); continue; }
     L.walkerPose(w, S.nodes, pose);
-    if (Math.hypot(pose.x - cam.x, pose.z - cam.z) > L.LEAVE) { w.on = false; m.setMatrixAt(w.i, ZERO); continue; }
+    const dc = Math.hypot(pose.x - cam.x, pose.z - cam.z);
+    if (dc > L.LEAVE) { w.on = false; m.setMatrixAt(w.i, ZERO); continue; }
+    if (!out && (dc > 70 || (dc > 25 && !L.inView(cam.x, cam.z, fwd.x, fwd.z, pose.x, pose.z, 150)))) { w.on = false; m.setMatrixAt(w.i, ZERO); continue; }   // il fait nuit : il rentre chez lui dès qu'on ne le voit plus
+    if (car && Math.hypot(w.px - car.x, w.pz - car.z) < 40 && (!w.rx || w.rx.type === 'dodge')) {
+      const th = L.carThreat(car, w.px, w.pz);
+      if (th === 'hit') L.startFall(w, car);
+      else if (th === 'dodge' && !w.rx && w.reflex) dodgeSafe(w, car);
+      else if (!th) w.reflex = Math.random() > 0.12;                // 12 % des piétons sont pris par surprise
+    }
+    if (walls && w.canWalk && !w.rx && (w.chk -= dt) <= 0) {        // un mur devant ? demi-tour
+      w.chk = 0.2 + Math.random() * 0.1;
+      const gy0 = groundY(pose.x, pose.z);
+      if (Number.isFinite(gy0) && wallAhead(pose.x, gy0, pose.z, Math.sin(pose.yaw), Math.cos(pose.yaw), 0.8 + w.speed * 0.5)) { L.turnBack(w); w.chk = 1.2; }
+    }
     alive++;
   }
   for (const m of S.meshes) { m.instanceMatrix.needsUpdate = true; m.geometry.attributes.iAnim.needsUpdate = true; }
@@ -382,7 +433,7 @@ if (M && M.addFrameHook && !/[?&]nofoule=1/.test(location.search)) {
         const slots = Array.from({ length: S.n }, (_, q) => KINDS[q % KINDS.length]);
         const cap = KINDS.map((k) => slots.filter((s) => s === k).length), fill = [0, 0, 0, 0];
         S.meshes = KINDS.map((k, idx) => { const m = build(k, cap[idx]); M.scene.add(m); return m; });
-        S.walkers = slots.map((kind) => { const k = KINDS.indexOf(kind); return { k, i: fill[k]++, kind, on: false, retry: 0, scale: 1, bright: 1 }; });
+        S.walkers = slots.map((kind) => { const k = KINDS.indexOf(kind); return { k, i: fill[k]++, kind, on: false, retry: 0, scale: 1, bright: 1, thr: Math.random(), rx: null, canWalk: true, reflex: true, chk: Math.random() * 0.3, px: 0, pz: 0 }; });
         for (const m of S.meshes) m.count = cap[S.meshes.indexOf(m)];
         S.ready = true; console.log('[Foule]', S.n, 'habitants (qualité', S.level + ') ·', Math.round(S.tris), 'triangles de modèles');
       }).catch((e) => console.warn('[Foule]', e));

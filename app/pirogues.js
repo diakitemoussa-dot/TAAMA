@@ -12,7 +12,7 @@
    ========================================================== */
 import * as THREE from 'three';
 import * as P from './pirogues-logic.js?v=2';
-import * as PAL from './foule-logic.js?v=4';
+import * as PAL from './foule-logic.js?v=5';
 
 const M = window.MosqueScene;
 const W = window;

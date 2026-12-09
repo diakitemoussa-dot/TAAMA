@@ -112,6 +112,10 @@ function build(gltf) {
   root.rotation.set(0, YAW, 0);
   if (g.min < WATER_Y) console.warn("[MAISON-TERRE] une partie de l'emprise est sous l'eau");
   console.log('[MAISON-TERRE] sol', floorY.toFixed(2), 'm · dénivelé sous la maison', g.spread.toFixed(2), 'm (plateforme de', (floorY - g.min).toFixed(2), 'm au plus haut)');
+  { // le mesh « Plantes » (jardin de la bibliothèque : palmiers, feuillages, pots) est retiré du jeu ; le reste de la maison ne change pas
+    const garden = root.getObjectByName('Plantes');
+    if (garden) { garden.traverse((o) => { if (o.isMesh) { o.geometry && o.geometry.dispose(); } }); garden.removeFromParent(); }
+  }
   root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.userData.maison = true; } });
   M.scene.add(root);
   state.root = root; state.position.copy(root.position); state.loaded = true;
