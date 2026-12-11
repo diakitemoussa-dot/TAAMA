@@ -21,7 +21,7 @@
    API : window.GameUI = { show, isOpen, openPause, settings, save, … }
    ========================================================== */
 
-import { SCREENS } from './game-screens.js?v=15';
+import { SCREENS } from './game-screens.js?v=16';
 import { applyTaamaLogo } from './taama-logo.js?v=3';
 import * as G from './game-save.js?v=5';
 import { detectQuality } from './device-quality.js?v=10';
@@ -33,7 +33,7 @@ import { t, translateTree } from './i18n.js?v=4';
 import { EN } from './i18n-en.js?v=32';
 import { sendProfile, deviceLabel } from './player-sync.js?v=7';
 import { SEQUENCES } from './tapama-core.js?v=4';
-import { attachCharacter, rotateCharacter, releaseCharacter } from './character-viewer.js?v=23';
+import { attachCharacter, rotateCharacter, releaseCharacter } from './character-viewer.js?v=25';
 import { getHero, setHero } from './hero.js?v=11';
 
 const NEW_UI = window.__NEW_UI !== false;

@@ -222,11 +222,11 @@ function build(id, file) {
   });
   html = html.replace(/\{\{accent\}\}/g, ACCENT);
 
-  // Le personnage : l'image devient un cadre « 3D » (l'image reste en secours si le 3D est impossible)
+  // Le personnage : l'image devient un cadre « 3D » vide (plus d'image de secours : menu-personnage.png a été supprimé du jeu)
   if (CHAR3D.includes(id)) {
     const before = html;
     html = html.replace(/<img src="assets\/images\/menu-personnage\.png" alt="([^"]*)" style="([^"]*)">/,
-      (m, alt, style) => `<div data-char3d role="img" aria-label="${alt}" style="${style}"><img src="assets/images/menu-personnage.png" alt="" style="width:100%;height:100%;object-fit:contain;transition:opacity .5s"></div>`);
+      (m, alt, style) => `<div data-char3d role="img" aria-label="${alt}" style="${style}"></div>`);
     if (html === before) throw new Error(`[${id}] image du personnage introuvable`);
   }
 

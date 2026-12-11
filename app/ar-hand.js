@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { sharedDraco } from './draco-shared.js?v=1';
 
 const MODEL_URL = 'assets/models/djenne-mosque-only.glb';
 const DRACO = 'assets/vendor/three/examples/jsm/libs/draco/';
@@ -88,7 +89,7 @@ export async function start() {
   resize(); window.addEventListener('resize', resize); S.resize = resize;
 
   try {
-    const draco = new DRACOLoader(); draco.setDecoderPath(DRACO);
+    const draco = sharedDraco();
     const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
     const gltf = await loader.loadAsync(MODEL_URL);
     const model = fitModel(gltf.scene); holder.add(model);

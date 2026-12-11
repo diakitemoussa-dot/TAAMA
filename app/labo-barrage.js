@@ -15,6 +15,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { detectQuality } from './device-quality.js?v=10';
 import { LABO_MOVE, moveLabo } from './labo-position.js?v=3';
+import { sharedDraco } from './draco-shared.js?v=1';
 
 const M = window.MosqueScene;
 const BASE = 'assets/models/';
@@ -196,7 +197,7 @@ M?.addFrameHook((dt) => {
     acc += dt;
     if (acc < 0.5 || !M.loaded || !M.newCity) return;
     requested = true;
-    const draco = new DRACOLoader(); draco.setDecoderPath(DRACO);
+    const draco = sharedDraco();
     const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
     Promise.all([fetch(URL_INFO).then((r) => r.json()).catch(() => ({ lampes: [] })), loader.loadAsync(URL_HOUSE).catch((e) => { console.warn('[MAISON-TAPAMA] modèle indisponible :', e); return null; }),
       loader.loadAsync(URL_DAM).catch((e) => { console.warn('[BARRAGE] modèle indisponible :', e); return null; })]).then(([info, house, dam]) => {

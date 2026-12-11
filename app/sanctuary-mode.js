@@ -22,8 +22,7 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
 let _markerImam = null;
 
 /* ---------- Indicateurs direction (GLB animé) ---------- */
-const _draco = new DRACOLoader();
-_draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+const _draco = sharedDraco();
 const _gltfDir = new GLTFLoader();
 _gltfDir.setDRACOLoader(_draco);
 
@@ -39,9 +38,10 @@ import { PlayerTag } from './player-tag.js?v=2';
 import { smoothValues, dampValues } from './clip-smooth.js?v=2';
 import * as AnimState from './anim-state.js?v=1';       // choix des animations (logique pure, testée)
 import { CameraRig } from './camera-rig.js?v=1';        // placement de la caméra 3e personne : épaule, accroupi (logique pure, testée)
+import { sharedDraco } from './draco-shared.js?v=1';
+import { parseOnce } from './asset-bytes.js?v=2';
 let _loadedHeroUrl = null;
-const _dracoPlayer  = new DRACOLoader();      // le personnage féminin est compressé en Draco : décodeurs locaux (comme character-viewer.js), pas de dépendance au réseau
-_dracoPlayer.setDecoderPath('assets/vendor/three/examples/jsm/libs/draco/');
+const _dracoPlayer = sharedDraco();      // le personnage féminin est compressé en Draco : décodeurs locaux (comme character-viewer.js), pas de dépendance au réseau
 const _gltfPlayer   = useMeshopt(new GLTFLoader()).setDRACOLoader(_dracoPlayer);
 
 let _playerRoot          = null;
@@ -3367,7 +3367,7 @@ let _droneReturn        = null;     // animation de retour du drone vers le sac
 function _loadDockedDrone() {
   if (_dockedDrone || _dockedDroneLoading || !M) return;
   _dockedDroneLoading = true;
-  _gltfDrone.load(DRONE_GLB_URL, (gltf) => {
+  parseOnce(_gltfDrone, DRONE_GLB_URL, (gltf) => {
     _dockedDroneLoading = false;
     const model = gltf.scene;
     // Même convention que le mode pilotage : base droite, sans rotation du GLB.
@@ -3390,7 +3390,7 @@ function _loadDockedDrone() {
     group.add(model);
     _dockedDrone = { group, model, discs };
     _attachDockedDrone();
-  }, undefined, (err) => {
+  }, (err) => {
     _dockedDroneLoading = false;
     console.warn('[Sanctuaire] Drone indisponible :', err);
   });

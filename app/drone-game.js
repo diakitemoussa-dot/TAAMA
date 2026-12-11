@@ -10,6 +10,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createRemote, fovFor, aimDrop } from './drone-remote.js?v=2';
 import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
+import { sharedDraco } from './draco-shared.js?v=1';
+import { parseOnce } from './asset-bytes.js?v=2';
 
 // Accélération des collisions : raycast via BVH (O(log n)) au lieu de la force brute
 // (la mosquée fait ~1,7 M triangles -> sans BVH, ~170 ms/frame près d'elle = saccade).
@@ -564,9 +566,9 @@ function ensureModel(id, onReady){
   if (st && st.loading) return;                 // chargement déjà en cours
   st = modelState[id] = { root:null, mixer:null, actions:{}, currentClip:'', loaded:false, loading:true };
   const def = MODELS[id];
-  const draco = new DRACOLoader(); draco.setDecoderPath(DRACO_DECODER);
+  const draco = sharedDraco();
   const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
-  loader.load(def.url, (gltf)=>{
+  parseOnce(loader, def.url, (gltf)=>{
     const root = gltf.scene;
     // Normaliser la taille à ~DRONE_SIZE unités (échelle de la maquette)
     const box = new THREE.Box3().setFromObject(root);
@@ -592,7 +594,7 @@ function ensureModel(id, onReady){
     if (st.actions[def.idle]){ st.actions[def.idle].play(); st.currentClip = def.idle; }
     st.root = root; st.loaded = true; st.loading = false;
     onReady && onReady(st);
-  }, undefined, (err)=>{
+  }, (err)=>{
     console.error('Erreur chargement modèle "'+id+'" :', err);
     st.loading = false;
     if (id !== 'drone'){          // repli automatique sur le drone

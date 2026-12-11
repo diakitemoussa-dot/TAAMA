@@ -20,6 +20,7 @@ import * as WL from './water-logic.js?v=8';
 import { createCarDashboard } from './car-dashboard.js?v=16';
 import { createCargo } from './car-cargo.js?v=2';
 import { heroCarUrl } from './hero.js?v=11';
+import { sharedDraco } from './draco-shared.js?v=1';
 
 const M = window.MosqueScene;
 const URL_GLB = 'assets/models/voiture-djenne.glb?v=4';
@@ -105,7 +106,7 @@ function blockedAhead(dirX, dirZ, dist, height) {
 
 /* ---------- chargement ---------- */
 function load() {
-  const draco = new DRACOLoader(); draco.setDecoderPath(DRACO);
+  const draco = sharedDraco();
   const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
   loader.load(URL_GLB, (gltf) => {
     const g = new THREE.Group(); g.name = 'VoitureDjenne';

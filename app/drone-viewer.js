@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { sharedDraco } from './draco-shared.js?v=1';
+import { parseOnce } from './asset-bytes.js?v=2';
 
 const canvas = document.getElementById('droneCanvas');
 if (!canvas) throw new Error('droneCanvas introuvable');
@@ -47,14 +49,12 @@ scene.add(droneGroup);
 let mixer = null;
 let droneRoot = null;
 
-const draco = new DRACOLoader();
-draco.setDecoderPath(DRACO_DECODER);
+const draco = sharedDraco();
 
 const gltfLoader = new GLTFLoader();
 gltfLoader.setDRACOLoader(draco);
 
-gltfLoader.load(
-  DRONE_URL,
+parseOnce(gltfLoader, DRONE_URL,
   (gltf) => {
     droneRoot = gltf.scene;
 

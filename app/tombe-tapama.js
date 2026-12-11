@@ -14,6 +14,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { t } from './i18n.js?v=4';
 import { fitGround, applyFit, groundAt } from './ground-fit.js?v=1';
+import { sharedDraco } from './draco-shared.js?v=1';
 
 const M = window.MosqueScene;
 const URL = 'assets/models/tombe-djenepo.glb?v=2';
@@ -194,7 +195,7 @@ M?.addFrameHook((dt) => {
   acc += dt;
   if (acc < 0.5 || !M.loaded || !M.newCity) return;
   requested = true;
-  const draco = new DRACOLoader(); draco.setDecoderPath(DRACO);
+  const draco = sharedDraco();
   const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
   loader.load(URL, build, undefined, (e) => console.warn('[TOMBE] modèle indisponible :', e));
 });

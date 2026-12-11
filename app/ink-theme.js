@@ -49,9 +49,9 @@
     } catch (_) { /* thème facultatif : jamais bloquant */ }
   }
 
-  // polices manuscrites (Google Fonts, comme les polices actuelles) — repli sur cursive du système hors connexion
+  // polices manuscrites (Patrick Hand, Kalam : hébergées dans styles/fonts.css) — repli sur cursive du système si absentes
   var link = document.createElement('link');
-  link.rel = 'stylesheet'; link.href = 'https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Kalam:wght@400;700&display=swap';
+  link.rel = 'stylesheet'; link.href = 'styles/fonts.css';   // polices hébergées avec le jeu (Patrick Hand, Kalam incluses)
   (document.head || document.documentElement).appendChild(link);
 
   addTo(document, false);

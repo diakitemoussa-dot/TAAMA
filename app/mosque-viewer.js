@@ -18,6 +18,7 @@ import { TileStreamer } from './spatial-streaming.js?v=3';
 import { detectQuality, QUALITY_PRESETS, createDynamicRes, currentBytesPlan } from './device-quality.js?v=10';
 import { loadCity } from './gltf-extras.js?v=3';
 import { SketchPass, sketchWanted, addDepthTargets } from './sketch-style.js?v=6';
+import { sharedDraco } from './draco-shared.js?v=1';
 
 const canvas    = document.getElementById('mosqueCanvas');
 const stage     = document.getElementById('mosqueStage');
@@ -306,8 +307,7 @@ function flyTo(dest, tgt, dur = 1.6){
 }
 
 /* ---------- Chargement GLB (Draco) ---------- */
-const draco = new DRACOLoader();
-draco.setDecoderPath(DRACO_DECODER);
+const draco = sharedDraco();
 const loader = new GLTFLoader();
 loader.setDRACOLoader(draco);
 
@@ -1199,7 +1199,7 @@ if (btnInterior) btnInterior.addEventListener('click', () => {
 });
 
 if (btnAr) btnAr.addEventListener('click', () => {
-  import('./ar-mode.js?v=3').then(mod => mod.enter()).catch((e) => console.warn('[AR] module introuvable :', e && e.message));
+  import('./ar-mode.js?v=4').then(mod => mod.enter()).catch((e) => console.warn('[AR] module introuvable :', e && e.message));
 });
 
 if (btnMenu) btnMenu.addEventListener('click', (e) => {

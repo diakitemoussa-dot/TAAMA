@@ -25,6 +25,8 @@ import { heroUrl, getHero } from './hero.js?v=11';
 import { hideFirearms } from './weapon-hide.js?v=1';
 import { smoothValues, dampValues } from './clip-smooth.js?v=2';
 import { useMeshopt, loadModel } from './gltf-extras.js?v=3';
+import { sharedDraco } from './draco-shared.js?v=1';
+import { parseOnce } from './asset-bytes.js?v=2';
 const DRONE_URL = 'assets/models/drone.glb';
 const DRACO_PATH = 'assets/vendor/three/examples/jsm/libs/draco/';   // décodeurs Draco locaux (plus de dépendance à gstatic)
 /* Enchaînement des poses du menu (en boucle, fondu de 0,6 s) : repos -> regard autour (long repos) -> tireur d'élite -> agenouillé.
@@ -87,15 +89,14 @@ function loadModels() {
     V.turntable.clear(); V.mixer = null; V.ready = false; loading = null;
   }
   if (loading) return loading;
-  const draco = new DRACOLoader();
-  draco.setDecoderPath(DRACO_PATH);
+  const draco = sharedDraco();
   const loader = new GLTFLoader();
   loader.setDRACOLoader(draco);
   useMeshopt(loader);
   const load = (url) => new Promise((res, rej) => loadModel(loader, url, res, undefined, rej));
 
   const url = loadedHero = heroUrl();
-  loading = Promise.all([load(url), load(DRONE_URL)]).then(([player, drone]) => {
+  loading = Promise.all([load(url), new Promise((res, rej) => parseOnce(loader, DRONE_URL, res, rej))]).then(([player, drone]) => {
     if (loadedHero !== url) return;                  // le joueur a rechangé de personnage entre-temps : ce chargement est périmé
     const model = player.scene;
     hideFirearms(model);                             // plus d'arme à feu dans l'aperçu

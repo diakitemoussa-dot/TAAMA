@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { LIB } from './maison-terre-zone.js?v=1';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { sharedDraco } from './draco-shared.js?v=1';
 
 const M = window.MosqueScene;
 const URL = 'assets/models/maison-terre.glb?v=3';
@@ -145,7 +146,7 @@ M?.addFrameHook((dt) => {
   acc += dt;
   if (acc < 0.5 || !M.loaded || !M.newCity) return;
   state.requested = true;
-  const draco = new DRACOLoader(); draco.setDecoderPath(DRACO);
+  const draco = sharedDraco();
   const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
   loader.load(URL, build, undefined, (e) => console.warn('[MAISON-TERRE] indisponible :', e));
 });
