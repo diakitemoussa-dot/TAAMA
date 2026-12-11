@@ -13,7 +13,7 @@ import * as Aim from './aim-system.js?v=8';
 import * as WL from './water-logic.js?v=8';
 import * as DroneAI from './drone-n-ai.js?v=3';
 import { installHeadFade } from './head-fade.js?v=1';
-import { useMeshopt, loadModel } from './gltf-extras.js?v=3';
+import { useMeshopt, loadModel } from './gltf-extras.js?v=4';
 
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
@@ -262,6 +262,7 @@ let _introBtn = null, _introTitle = null, _introSkip = null;
 let _icObs = null;                                          // obstacles testés par le plan de caméra (null = les collisions du sanctuaire ; le plan de la base y ajoute les maillages de la base)
 const _ICSKIP = /^Voiture_Collider/;           // ni les voitures ni les portes de la base (elles s'ouvrent au passage de la caméra) ne comptent comme obstacles
 const _icLook = new THREE.Vector3(), _icCity = new THREE.Vector3(), _icUp = new THREE.Vector3(0, 1, 0);
+const _icQa = new THREE.Quaternion(), _icQb = new THREE.Quaternion();     // lissage de l'orientation de la caméra pendant le plan
 
 /** Le segment [a, b] est-il libre (aucun mur ni objet) avec une marge `r` tout autour ? Cinq rayons : l'axe et quatre décalés. */
 function _icSegmentClear(a, b, r = 0.6) {
@@ -308,6 +309,7 @@ function _icBuildCurve(A, D) {
       at(D, -near, D.y + Math.max(8, Math.min(16, 0.5 * (top - D.y)))),
       D.clone(),
     ], false, 'centripetal');
+    curve.arcLengthDivisions = 1000;                                              // table de longueurs fine : la vitesse reste régulière le long de la courbe (200 par défaut = petites variations de vitesse)
     last = curve;
     if (_icCurveClear(curve)) return { curve, safe: true };
   }
@@ -386,7 +388,7 @@ function showDeviceIntro(opts = {}) {
   const dur = Math.max(5.5, Math.min(8, pick.curve.getLength() / 16));
   const dir0 = new THREE.Vector3(pick.D.x - A.x, 0, pick.D.z - A.z); if (dir0.lengthSq() < 1e-6) dir0.set(0, 0, -1); dir0.normalize();   // direction du trajet : celle où l'on regarde la ville
   document.documentElement.classList.add('sn-intro-cam');                       // plan de caméra : joystick et boutons à l'écran masqués (styles/sanctuary.css)
-  _introCam = { phase: 'out', t: 0, dur, curve: pick.curve, safe: pick.safe, dir: dir0, look0: _camLookAt.clone(), look1: device.clone().add(new THREE.Vector3(0, 0.3, 0)), device, onDone: opts.onDone };
+  _introCam = { phase: 'out', t: 0, sdt: 1 / 60, st: null, dur, curve: pick.curve, safe: pick.safe, dir: dir0, look0: _camLookAt.clone(), look1: device.clone().add(new THREE.Vector3(0, 0.3, 0)), device, onDone: opts.onDone };
   for (const k in keys) keys[k] = false; joyInput.x = 0; joyInput.y = 0;       // plus de touche « tenue » pendant le plan
   _stopWalk();
   try { if (_playerReady) _playAction('idle', { fade: 0.2 }); } catch (_) {}      // le plan coupe l'animation en cours : le personnage garde la posture idle (pas de pose en T)
@@ -407,7 +409,7 @@ function _icStartBack() {
   c.look0 = c.look1.clone(); c.look1 = _camLookRig.clone();
   _playerCurrentAction = '';                                                   // le personnage reprend son animation de repos au retour
   const d1 = new THREE.Vector3(E.x - M.camera.position.x, 0, E.z - M.camera.position.z); if (d1.lengthSq() > 1e-6) c.dir = d1.normalize();   // au retour, on regarde la ville dans le sens du retour
-  c.phase = 'back'; c.t = 0;
+  c.phase = 'back'; c.t = 0; c.st = null;
 }
 function _icEnd() {
   const c = _introCam; _introCam = null;
@@ -453,7 +455,13 @@ function _tickIntroCam(dt) {
     if (c.t >= c.kf.dur) { if (c.phase === 'out') _icArrive(c); else _icEnd(); }
     return;
   }
-  c.t += dt;
+  // Régularité : (1) le temps avance par un pas lissé, pour qu'une image isolée plus longue que les autres ne fasse pas « sauter » la caméra ;
+  // (2) l'orientation est amortie (≈ 0,1 s) au lieu de suivre à la lettre la cible du regard. Mesure : une ligne [Plan] dans le journal à la fin de chaque trajet.
+  const nowMs = performance.now();
+  if (!c.st) c.st = { n: 0, slow: 0, vslow: 0, max: 0, last: 0, t0: nowMs };
+  if (c.st.last) { const raw = nowMs - c.st.last; c.st.n++; if (raw > 34) c.st.slow++; if (raw > 100) c.st.vslow++; if (raw > c.st.max) c.st.max = raw; }
+  c.st.last = nowMs;
+  c.sdt += (Math.min(dt, 0.05) - c.sdt) * 0.25; c.t += c.sdt;
   const k = Math.min(1, c.t / c.dur), u = _icSmoother(k);
   c.curve.getPointAt(u, M.camera.position);
   const kl = _icSmoother(Math.max(0, Math.min(1, (u - 0.1) / 0.8)));          // le regard glisse de l'ancienne cible vers la nouvelle un peu après le départ
@@ -466,8 +474,13 @@ function _tickIntroCam(dt) {
     _icCity.set(M.camera.position.x + (c.dir.x * cs - c.dir.z * sn) * 400, M.camera.position.y - 75, M.camera.position.z + (c.dir.x * sn + c.dir.z * cs) * 400);
     _icLook.lerp(_icCity, w * 0.92);
   }
-  M.camera.lookAt(_icLook); M.camera.updateMatrixWorld();
-  if (k >= 1) { if (c.phase === 'out') _icArrive(c); else _icEnd(); }
+  _icQa.copy(M.camera.quaternion); M.camera.lookAt(_icLook); _icQb.copy(M.camera.quaternion);
+  M.camera.quaternion.slerpQuaternions(_icQa, _icQb, k >= 1 ? 1 : 1 - Math.exp(-dt / 0.1));      // à l'arrivée : l'orientation exacte
+  M.camera.updateMatrixWorld();
+  if (k >= 1) {
+    const st = c.st; if (st) try { console.info('[Plan] ' + c.phase + ' : ' + ((nowMs - st.t0) / 1000).toFixed(1) + ' s · ' + st.n + ' images · ' + st.slow + ' > 34 ms · ' + st.vslow + ' > 100 ms · pire ' + Math.round(st.max) + ' ms'); } catch (_) {}
+    if (c.phase === 'out') _icArrive(c); else _icEnd();
+  }
 }
 /** La caméra est arrivée sur le dispositif : le titre et le bouton « Commencer » apparaissent, on attend le joueur. */
 function _icArrive(c) {

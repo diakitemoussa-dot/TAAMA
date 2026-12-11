@@ -33,7 +33,7 @@ import { t, translateTree } from './i18n.js?v=4';
 import { EN } from './i18n-en.js?v=32';
 import { sendProfile, deviceLabel } from './player-sync.js?v=7';
 import { SEQUENCES } from './tapama-core.js?v=4';
-import { attachCharacter, rotateCharacter, releaseCharacter } from './character-viewer.js?v=25';
+import { attachCharacter, rotateCharacter, releaseCharacter } from './character-viewer.js?v=26';
 import { getHero, setHero } from './hero.js?v=11';
 
 const NEW_UI = window.__NEW_UI !== false;

@@ -10,7 +10,7 @@
    Changer CACHE_VERSION à chaque mise en ligne qui modifie les fichiers
    précachés, pour purger l'ancien cache.
    ========================================================== */
-const CACHE_VERSION = 'taama-v70';
+const CACHE_VERSION = 'taama-v72';
 const CACHE = CACHE_VERSION;
 const SHELL = ['./', './index.html', './manifest.json'];
 

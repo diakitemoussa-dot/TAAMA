@@ -24,7 +24,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { heroUrl, getHero } from './hero.js?v=11';
 import { hideFirearms } from './weapon-hide.js?v=1';
 import { smoothValues, dampValues } from './clip-smooth.js?v=2';
-import { useMeshopt, loadModel } from './gltf-extras.js?v=3';
+import { useMeshopt, loadModel } from './gltf-extras.js?v=4';
 import { sharedDraco } from './draco-shared.js?v=1';
 import { parseOnce } from './asset-bytes.js?v=2';
 const DRONE_URL = 'assets/models/drone.glb';

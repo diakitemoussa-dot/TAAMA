@@ -8,12 +8,23 @@ import { parseOnce } from './asset-bytes.js?v=2';
 const canvas = document.getElementById('droneCanvas');
 if (!canvas) throw new Error('droneCanvas introuvable');
 
+/* Ce drone n'est qu'un décor : il ne doit jamais retarder le démarrage ni consommer le GPU quand on ne le voit pas.
+   → le montage (2e contexte WebGL + environnement PMREM, le plus lourd) attend un moment de calme ;
+   → la boucle de rendu s'arrête dès que le canvas n'est plus visible (onglet caché, écran quitté) et plafonne à 30 images/s. */
+const whenIdle = (fn) => {
+  const go = () => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 600));
+  if (document.readyState === 'complete') go(); else window.addEventListener('load', () => setTimeout(go, 300), { once: true });
+};
+whenIdle(start);
+
+function start() {
+
 const DRONE_URL = 'assets/models/drone.glb';
 const DRACO_DECODER = 'assets/vendor/three/examples/jsm/libs/draco/';
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setClearColor(0x000000, 0);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.1;
@@ -100,10 +111,13 @@ resize();
 new ResizeObserver(resize).observe(canvas);
 
 const clock = new THREE.Clock();
-let prevTime = performance.now();
-const animate = () => {
+let visible = true, running = false, lastDraw = 0;
+const animate = (now) => {
+  if (!visible || document.hidden) { running = false; return; }   // rien à dessiner : la boucle s'arrête
   requestAnimationFrame(animate);
-  const dt = clock.getDelta();
+  if (now - lastDraw < 33) return;                                // 30 images/s suffisent pour un décor
+  lastDraw = now;
+  const dt = Math.min(clock.getDelta(), 0.1);
   if (mixer) mixer.update(dt);
 
   droneGroup.rotation.y += dt * 0.35;
@@ -111,4 +125,8 @@ const animate = () => {
 
   renderer.render(scene, camera);
 };
-animate();
+const kick = () => { if (!running && visible && !document.hidden) { running = true; clock.getDelta(); requestAnimationFrame(animate); } };
+new IntersectionObserver((e) => { visible = e[e.length - 1].isIntersecting; kick(); }).observe(canvas);
+document.addEventListener('visibilitychange', kick);
+kick();
+}

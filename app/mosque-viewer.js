@@ -16,7 +16,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { TileStreamer } from './spatial-streaming.js?v=3';
 import { detectQuality, QUALITY_PRESETS, createDynamicRes, currentBytesPlan } from './device-quality.js?v=10';
-import { loadCity } from './gltf-extras.js?v=3';
+import { loadCity } from './gltf-extras.js?v=4';
 import { SketchPass, sketchWanted, addDepthTargets } from './sketch-style.js?v=6';
 import { sharedDraco } from './draco-shared.js?v=1';
 

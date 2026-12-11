@@ -74,7 +74,7 @@ export function loadCity(makeLoader, renderer, onLoad, onProgress, onError) {
     try {
       if (/ktx2/.test(file)) {
         const { KTX2Loader } = await import('three/addons/loaders/KTX2Loader.js');
-        ktx2 = new KTX2Loader().setTranscoderPath(BASIS_PATH).detectSupport(renderer);
+        ktx2 = new KTX2Loader().setTranscoderPath(BASIS_PATH).setWorkerLimit(2).detectSupport(renderer);   // 2 workers au lieu de 4 : chacun recompile le transcodeur (238 Ko de wasm) et se dispute le processeur du téléphone avec le thread principal
         loader.setKTX2Loader(ktx2);
       }
     } catch (e) { console.warn('[Variantes] KTX2 indisponible :', e); return attempt(idx + 1, e); }
